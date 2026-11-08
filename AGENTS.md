@@ -39,9 +39,14 @@ ComfyUI_MyComfyuiTools/        # 插件根目录
 ├── js/                         # 前端JavaScript文件
 │   ├── widgets.js              # 双下拉菜单联动逻辑
 │   ├── image_loader.js         # 图片加载器：缩略图预览 / 文件夹浏览 / 重置进度
-│   └── random_int.js           # 随机整数节点：按 mode 显示/隐藏对应控件
+│   ├── random_int.js           # 随机整数节点：按 mode 显示/隐藏对应控件
+│   └── resolution.js           # 分辨率节点：选自定义时才显示尺寸文本框
 ├── random_int_nodes.py         # 随机整数节点（随机 / 顺序带步长 / 固定）
+├── resolution_nodes.py         # 分辨率选择节点（5 预设 + 自定义，输出宽高）
+├── lora_strength_nodes.py      # LoRA 多列强度对比 + 人脸相似度（原 aq-lora-strength-test 并入）
 ├── selftest_random_int.py      # 随机整数节点自测脚本（无需启动 ComfyUI）
+├── selftest_resolution.py      # 分辨率节点自测脚本（无需启动 ComfyUI）
+├── selftest_lora_strength.py   # LoRA 强度对比自测脚本（打桩跑纯逻辑，96 项）
 ├── image_loader_core.py        # 图片加载器核心逻辑（扫描·排序·进度·删除）
 ├── image_loader_nodes.py       # 图片加载器节点定义（3 个节点）
 ├── selftest_image_loader.py    # 图片加载器自测脚本（无需启动 ComfyUI）
@@ -162,7 +167,7 @@ ComfyUI_MyComfyuiTools/        # 插件根目录
 
 ## 包含的节点
 
-插件包含以下 13 个选择器节点 + 2 个工具节点（另见图片加载器 3 个）：
+插件包含以下 13 个选择器节点 + 4 个工具节点（另见图片加载器 3 个）：
 
 1. **JsonStyleSelector** - 风格 (`json/styles.json`) | 基类: `BaseJsonSelector`
 2. **JsonClothingSelector** - 服装 (`json/clothing.json`) | 基类: `BaseCategorizedJsonSelector`
@@ -204,7 +209,7 @@ ComfyUI_MyComfyuiTools/        # 插件根目录
 
 ### 工具节点
 - **StringJoiner**: 多字符串联结工具，支持多种分隔符（逗号、句号、竖线、换行、自定义），最多8个输入
-- **RandomIntSelector** (`Random Int (随机整数)`，v2.6 新增，`random_int_nodes.py`)
+- **RandomIntSelector** (`Random Int (随机整数)`，v2.7 新增，`random_int_nodes.py`)
   - 给 `min_value` / `max_value` 一个整数范围，按 `mode` 取一个整数：
     **随机**（`seed=0` 每次换，固定 seed 可复现）／**顺序**（从最小值起按 `step` 递增）／**固定**（`fixed_value`，越界自动夹到边界）
   - 输出三路同值不同类型：`INT` / `FLOAT` / `STRING`；并把当前值显示在节点上
@@ -212,6 +217,38 @@ ComfyUI_MyComfyuiTools/        # 插件根目录
     参数组合变化或 `reset_sequence=True` 时自动从头开始；`on_end` 控制到尾后循环还是停住
   - **不走执行缓存**：`IS_CHANGED` 对随机/顺序返回单调递增计数器（`_COUNTER`），
     否则 ComfyUI 会因「输入没变」复用旧输出，顺序就永远停在第一个数
+- **ResolutionPresetSelector** (`Resolution Preset (分辨率预设)`，v2.9 新增，`resolution_nodes.py`)
+  - ⚠️ **key 必须是 `MyResolutionPresetSelector`**：ComfyUI 0.43.0 核心
+    `comfy_extras/nodes_resolution.py` 已占用 `ResolutionSelector`，
+    重名会被 `load_custom_node` 静默跳过（API 仍返回核心那个节点，极易误判成"没装上"）。
+  - 下拉选预设（竖版 1440×2560 / 1080×1920，横版 1920×1080 / 2560×1440 / 3440×1440）或「自定义 (Custom)」
+  - 自定义走 `custom_size` 文本框，`parse_size()` 用正则 `^(\d+)\s*(?:[xX×*＊]|[,，、]|\s)\s*(\d+)$` 解析，
+    **分隔符必须存在**——否则 `14402560` 会被误拆成两段；格式错直接抛 ValueError，不静默兜底
+  - 输出 `width`(INT) / `height`(INT) / `size`(STRING `"1440x2560"`)，并把 `1440 × 2560` 显示在节点上
+  - `align_to` 默认 8：`align_value()` 四舍五入到倍数，极小值兜底成 align 本身；五个预设都整除 8 不受影响
+  - `swap_wh` 交换宽高；前端 `js/resolution.js` 只在选「自定义」时显示 `custom_size`
+- **AQLoraStrengthTest** (`AQ LoRA 多列强度对比 + 人脸相似度`，v2.11 并入，`lora_strength_nodes.py`)
+  - 原为独立节点包 `aq-lora-strength-test`，2026-11-08 整体并入本包；
+    **节点注册名刻意保持 `AQLoraStrengthTest` 不变**，这样并入前存的工作流打开仍能直接跑
+  - 分类 `MyCustomNodes/Utils`（并包时从原来的 `阿七/LoRA测试` 改过来）
+  - 输入：`model` / `clip` / `vae` / `latent_image` 四个连线口 + `positive_text` / `negative_text`，
+    `lora_1..lora_4` 四个槽位各配 `strengths_1..4`（选「无」即跳过该列；
+    `strengths_2..4` 留空自动沿用第 1 列），末尾是采样参数与 `face_threshold` 等；
+    可选 `reference_image`（可 batch，多张取平均特征）
+  - 输出四路：宫格图(IMAGE) / 全部单图(IMAGE batch) / 测评报告(STRING) / 指标CSV(STRING)
+  - 内部要点：
+    - 每个 LoRA 只 `load_lora` 解析一次，各档位 `clone + add_patches`，每档都从原始 model 重新 clone，patch 不累积
+    - 全格共用同一份 noise（同 seed），唯一变量是 LoRA 与强度；强度 0.0 的图在全列之间缓存复用
+    - Krea2 是 4 通道 latent → 必须过 `comfy.sample.fix_empty_latent_channels()`
+    - VAE 解码可能给 5D / RGBA，`_to_hwc3()` 统一收敛成 (H,W,3)
+    - `_hwc3_to_bgr()` 也自带通道收敛（1/2/4 通道都能吃），否则 InsightFace 只是静默检不到脸
+  - 人脸评分：本机 `insightface 0.7.3` + `buffalo_l`，ArcFace cosine。
+    **`det_thresh` 默认 0.5 会大量漏检暗调/特写人像**，现为 0.35 主判 + 检不到再降 0.20 兜底
+  - 宫格：列 = LoRA，行 = 强度档，带列标题条 + 每格左上角相似度角标
+    （绿=过线 / 黄=接近 / 红=不像 / 灰=无脸），档数少的列补灰格「—」
+  - 跑 Krea2 批量时 **CLIP 必须用 `qwen3vl_4b_int8`(4.6G)**：BF16 版 8.4G 会和 12.5G 主模型互挤，
+    单张从 ~90s 掉到 GPU 25%、100s+
+  - 自测：`python selftest_lora_strength.py`（打桩顶掉 comfy 依赖，96 项全过）
 
 ### 图片加载器节点（v2.5 新增，分类 `MyCustomNodes/Image`）
 
@@ -234,6 +271,11 @@ ComfyUI_MyComfyuiTools/        # 插件根目录
 
 ### 版本管理
 - `selector_nodes.py` 是当前主版本（v2.4）
+- **v2.11 新增功能**：
+  - 并入原独立包 `aq-lora-strength-test` → `lora_strength_nodes.py`，
+    节点 `AQLoraStrengthTest`（注册名不变，旧工作流兼容），分类改为 `MyCustomNodes/Utils`
+  - `__init__.py` 按既有模式用 `update()` 合并其映射
+  - 新增自测脚本 `selftest_lora_strength.py`（10 节 96 项，含灰度/RGBA 通道收敛与宫格角标分色回归）
 - **v2.5 新增功能**：
   - 新增图片加载器模块（`image_loader_core.py` + `image_loader_nodes.py` + `js/image_loader.js`）
   - 3 个节点：`LoadImageFromFolderQueue` / `ConfirmDeleteImage` / `ImageQueueStatus`
@@ -297,6 +339,13 @@ ComfyUI_MyComfyuiTools/        # 插件根目录
    ```
    必须用 portable 的 `python_embeded`（自带 torch / PIL / send2trash），系统 Python 缺依赖。
    脚本会把测试图送进**真实回收站**（图在临时目录下，无影响）
+6. **LoRA 强度对比有独立自测脚本**（10 节 96 项：强度解析 / 通道收敛 / 指标 / 宫格角标分色 /
+   报告文本 / CSV / `INPUT_TYPES` 与 `run` 签名一致性）：
+   ```bash
+   D:\AI\ComfyUI_windows\V0.7.0\python_embeded\python.exe selftest_lora_strength.py
+   ```
+   该脚本会在 `sys` 里给 `folder_paths` / `comfy.*` 打空桩，**不加载任何模型、不需要 ComfyUI 在跑**。
+   注意桩模块必须 `setattr` 到父模块上，否则 `comfy.samplers.KSampler` 会 AttributeError
 
 ### 常见问题
 - 确保 JSON 文件格式正确（UTF-8编码，正确的中文标点）
@@ -310,8 +359,8 @@ ComfyUI_MyComfyuiTools/        # 插件根目录
   ComfyUI_windows_portable\ComfyUI\custom_nodes     ← 不生效
   ```
   只有 `models` / `output` 是符号链接共享的，`custom_nodes` 各自独立
-- 显卡是 RTX 2060 SUPER / 8GB，启动要用 `Start_ComfyUI_8G.bat` 的参数
-  （`--async-offload --lowvram`），用 20G 的参数会爆显存
+- 显卡 2026-10-29 起为 **RTX 3080 20GB**（此前是 2060 SUPER 8GB），启动用 `Start_ComfyUI_20G.bat`
+  （`--reserve-vram 2.0`，不带 lowvram）；8G 时代那套 `--lowvram --async-offload` 已不再需要
 
 ## 扩展建议
 

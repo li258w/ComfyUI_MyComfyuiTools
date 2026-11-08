@@ -2,6 +2,219 @@
 
 ---
 
+## [2026-11-08] 并入 LoRA 多列强度对比 + 人脸相似度节点（v2.11）
+
+二哥需求：原来那个 `custom_nodes/aq-lora-strength-test` 是单独一个包，
+自己建的东西要统一收进 `ComfyUI_MyComfyuiTools`。
+
+做法：
+
+* `aq-lora-strength-test/nodes.py` → `lora_strength_nodes.py`（内容整体搬，只改分类）
+* `__init__.py` 按既有模式加了一组 `update()` 合并，不动原有映射
+* `CATEGORY` 从 `阿七/LoRA测试` 改为 `MyCustomNodes/Utils`，与包内其他工具节点一致
+* **节点注册名 `AQLoraStrengthTest` 保持不变** —— 改了名字，并入前存的工作流一打开就是红节点
+* 旧目录已删除（不是软链，避免同一节点被加载两次）
+
+顺手修掉一个真 bug：`_hwc3_to_bgr()` 原来假定输入一定是 3 通道，直接 `[..., ::-1]`。
+千问系的 VAE 解出来是 **RGBA 4 通道**，翻完还是 4 通道，InsightFace 不会报错、
+只是**静默检不到脸**，现象就是「明明是大头像，却判成无脸」。
+现在函数内部统一收敛（1 通道重复、2 通道补、>3 通道截断、去掉前导单维）。
+
+**修改文件**
+
+| 文件 | 变更 |
+| --- | --- |
+| `lora_strength_nodes.py` | 新增（原 `aq-lora-strength-test/nodes.py`，改 CATEGORY + 修通道收敛） |
+| `__init__.py` | 新增 `_LORA_STRENGTH_*` 导入与两处 `update()` |
+| `selftest_lora_strength.py` | 新增，10 节 96 项 |
+| `AGENTS.md` / `readme.md` / `UPDATE_LOG.md` | 同步文件结构、节点说明、更新日志 |
+
+**自测**：`python selftest_lora_strength.py` → **96 项全过**。
+
+覆盖范围（都是纯逻辑，不加载模型、不需要 ComfyUI 在跑）：
+
+* 强度解析：中英文逗号、顿号、空项、非法项跳过、负强度、顺序保持、全非法报错
+* `_hwc3_to_bgr`：RGB 翻转正确、RGBA / 灰度 / 超范围 clamp
+* `_metrics`：纯色亮度对比度饱和度锐度为 0、噪声图锐度显著更高、尺寸不同不给差值
+* 宫格：画布尺寸公式、返回张量形状、四种角标颜色像素都出现、
+  角标确实画在**格内**左上角而不是画布左上角、不接参考图时不画角标
+* 报告：矩阵/峰位/拐点/⚠ 过饱和/建议区间/单列不出横向对比/无参考图与模块不可用两种降级文案
+* CSV：BOM、12 列表头、行数 = 总格数、无脸留空
+* 接口：`INPUT_TYPES` 的 required+optional 顺序与 `run()` 签名**逐项对齐**（widget 错位的常见坑）
+* `NONE_VALUES`：「无 / none / null / 跳过 / 空」都算未选，真实文件名不会误判
+
+踩坑记录：桩模块必须 `setattr` 到父模块上，只写 `sys.modules["comfy.samplers"]`
+不会让 `comfy.samplers` 这句话成立（`import` 语句会自动挂，手动塞不会）。
+
+---
+
+## [2026-11-04] StringJoiner 动态输入口（v2.10）
+
+二哥需求：String Joiner 默认一次摆 8 个空的 `string_1..string_8`，太占地方；
+要像 rgthree 的 Fast Bypasser 那样——**只留一个空位，连上再长下一个**。
+
+行为：
+
+* 新建节点只显示 **1 个空口**（`string_1`）
+* 末尾空口被连上后，**在末尾追加** 1 个新空口（编号接在已用最大编号之后）
+* 始终**只保留 1 个待连接的空位**；断开连线不删口（空位可能暂时多于 1 个，
+  重开工作流时自动收回到 1 个且编号规范）
+* **已建立的连接及其顺序永不改动**；上限 `string_8`，满了不再追加
+* 标签规则不变（已连显源节点标题 / 未连显 `slot_labels` 自定义名）
+
+这次是**推倒重写**，因为上一版（10-13）对 ComfyUI 0.43 前端机制的理解是错的。
+从前端 sourcemap 里把真实源码扒出来核过，五条硬约束写进代码注释（改之前必读）：
+
+| # | 真实机制 | 旧实现的错 | 后果 |
+|---|---|---|---|
+| a | `configure()` 用 `inputByName` 按**名字**重排 `data.inputs`，随后 `realignInputLinkSlots()` 再按**名字**把连线指回端口 | 以为是按**索引**恢复 | 旧代码靠「紧凑重编号」把 `string_3` 改成 `string_2`，旧工作流连线直接错位 |
+| b | `graphToPrompt()` 按 `input.name` 传值，后端按名字顺序拼接 | 名字顺序与数组顺序混着来 | 可能拼接顺序与肉眼顺序不一致 |
+| c | `input.link` **已废弃**：getter warn，setter 对非 null 值是**空操作**；`graph.links` 已是 `Map` | 用 `input.link != null` 判连接、用 `node.graph.links[id]` 取源节点 | 连接判断和「源节点标题」两处都失效（标签永远显示默认名） |
+| d | `removeInput(i)` 走 `replaceNodeInputs`，会重算后续端口 `target_slot` | 从前往后删 | 索引错位 |
+| e | 加载工作流时 `LGraphNode.configure` 会对**每个** input 触发 `onConnectionsChange(..., true, ...)`（`connected` 恒为 true，与是否真连了无关） | 没有 `app.configuringGraph` 守卫 | 打开旧图会被反复追加空口，越开越胖 |
+
+**改法**：只往末尾追加、永不重命名；连接状态统一用 `node.isInputConnected(idx)` /
+`node.getInputLink(idx)`；加载期用 `app.configuringGraph` 挡住自动追加；
+裁剪只在 `onConfigure`（configure 末尾）之后做。
+
+**修改文件**：`js/widgets.js`（StringJoiner 整段重写，229–515 行）、
+`selftest_joiner_slots.js`（mock 重写）
+**后端**：`selector_nodes.py` 无需改动（`string_1..string_8` 早已是 optional，
+`join_strings` 已按名字顺序拼接并过滤空值）
+
+**自测**：`node selftest_joiner_slots.js` → **48 项全过**。
+mock 不再是「随手糊的假对象」，而是照真实前端语义写的：`input.link` 只读
+（赋值空操作）、`configure` 按名字映射、加载期触发 `onConnectionsChange`、
+`removeInput` 重算 `target_slot`，并且 `node.inputs` 里**带着 3 个 widget 端口**
+（`separator_select` / `custom_separator` / `slot_labels`）。覆盖：初始 1 口 /
+逐个追加 / 跳号加载 / 不重命名 / 上限 8 / 断开后重开收回 / 加载期守卫 /
+标签三档 / force 补位 / widget 混排。
+
+**顺带修掉一个只有看源码才发现的问题**：`node.inputs` 的真实构成是
+`[string_1..8, separator_select, custom_separator, slot_labels]`——
+`addInputs()` 先跑全部 `addInputSocket`（widget 会被跳过），再跑 `addInputWidget`
+把 widget 端口**追加到后面**。所以：
+* 新空口 append 后仍是非 widget 端口里的最后一个，视觉位置正确
+  （`computeSize` 用 `!isWidgetInputSlot` 过滤来排行）；
+* 但必须手动把 `shape` 抄过来，否则新口是实心圆、旁边是空心圆（optional 样式）；
+* 判断「末尾空口」不能拿 `node.inputs[length-1]`，只能按 `string_N` 名字筛完再取末尾。
+
+⚠️ **待二哥实测**（ComfyUI 当时没开，无法在浏览器里验证）：重启 + 硬刷新后确认
+① 新建只 1 个口 ② 连上长下一个 ③ 打开旧工作流连线不丢 ④ 满 8 个后不再长。
+
+---
+
+## [2026-11-03] 新增「Resolution Preset (分辨率预设)」节点（v2.9）
+
+下拉选预设，输出宽度 / 高度两个整数，直接接 Empty Latent Image。
+
+| 下拉选项 | 宽 | 高 |
+| --- | ---: | ---: |
+| `竖版 1440×2560` | 1440 | 2560 |
+| `竖版 1080×1920` | 1080 | 1920 |
+| `横版 1920×1080` | 1920 | 1080 |
+| `横版 2560×1440` | 2560 | 1440 |
+| `横版 3440×1440` | 3440 | 1440 |
+| `自定义 (Custom)` | 手填 | 手填 |
+
+**新增文件**：`resolution_nodes.py`、`js/resolution.js`、`selftest_resolution.py`
+**修改**：`__init__.py`（注册节点）、`readme.md`、`AGENTS.md`
+
+二哥确认过的四个设计点：
+
+* **自定义格式智能识别**：`x` / `×` / `*` / 逗号 / 空格 都认，多行只取第一行
+* **自动对齐 8 的倍数**：`align_to` 默认 8（1023 → 1024），五个预设本来都整除 8 不受影响，
+  填 1 可关闭；极小值（如 3）兜底为 8，避免出 0 尺寸
+* **加「交换宽高」开关**：`swap_wh`，竖横一键对调
+* **额外输出 `size` 字符串**：`1440x2560`，方便写进文件名 / 提示词
+
+解析失败（空值、格式不对、`14402560` 这种没有分隔符的）直接抛 ValueError 报错，
+不静默兜底——填错了立刻看得见，比闷头出张尺寸不对的图省事。
+正则里的分隔符是**必填**的，就是为了防 `14402560` 被误拆成 `1440256 × 0`。
+
+**顺带理顺版本号**：`v2.6` 此前已被 10-13 的饰品模块占用，10-19 的 Random Int 误标成 v2.6，
+本次一并修正为——饰品 v2.6 / Random Int v2.7 / Style 分类版 v2.8 / Resolution v2.9。
+
+**⚠️ 命名踩坑（重要）**：初版 key 用的是 `ResolutionSelector`，正好撞上 ComfyUI 0.43.0
+核心自带的同名节点（`comfy_extras/nodes_resolution.py`，按「宽高比 + 百万像素」估算尺寸）。
+ComfyUI 的 `load_custom_node` 遇到与核心重名的 key 会**静默跳过**（只打一行
+Cannot register duplicate，日志里不显眼），结果 `/object_info/ResolutionSelector`
+返回的是核心那个节点——参数完全不一样，很容易误判成"插件没装上"。
+已改为 key `MyResolutionPresetSelector` / 显示名 `Resolution Preset (分辨率预设)`。
+
+排查方法（以后新增节点都先跑一遍）：把核心 `comfy_extras/*.py` 里的 `node_id="xxx"`
+全部抓出来，与新节点 key 求交集，非空就改名。
+
+自测 39 项全 PASS：`python selftest_resolution.py`
+
+## [2026-11-03] 追加：录入「欧风漫画」风格（`json/styles.json` 42 → 43）
+
+二哥提供完整英文定义，按新标签体系入库。
+
+* **欧风漫画**（`euromanga_hybrid_illustration`）：日式漫画干净的线条打底，融合欧洲
+  bande-dessinée 的构图纪律；赛璐璐上色但色调过渡比常规日漫更自然写实；人体比例
+  扎实，比主流少年/少女漫多一分真实重量感；环境与服装细节耐心刻画经得起近看；
+  东方角色设计流畅度与西方图像小说工艺感兼具的混合插画气质。影响来源：
+  法比漫画影响下的插画运动、欧洲图像小说传统、漫画-bande-dessinée 混合技法、
+  当代 Euromanga 出版实践
+* 标签：`插画动漫 / 日系 / 写实向`（3 个）——画面类型挂插画动漫；线条来源是日式
+  manga，故挂日系；比例写实度高于常规日漫，故另挂写实向
+* 查重：库内最接近的 `photorealistic_comic_inkwash_hybrid`（照片级写实漫画水墨混合）
+  提示词里也出现 graphic-novel，但画法是「墨线结构 + 水墨渲染」，与欧式漫画的
+  线条与赛璐璐上色完全不同，判定缺失
+* 标签变化：插画动漫 6→7、日系 3→4、写实向 5→6；每条标签数分布 3 个 21→22 条，
+  平均 2.74 个（118 次引用 / 43 条）
+* 文档同步：readme 表格 42→43、styles_rules 计数与变更记录
+
+## [2026-11-03] Style Selector 改为分类版（v2.8）：42 条按 Clothing 同款多标签打标（`json/styles.json` 条目数不变）
+
+二哥：「styles 里也有 40 多个了，把它也做成标签分类吧，好寻找」。原先 42 条挤在
+一个单级下拉里，翻起来费劲。
+
+**第一版做错了，按二哥指正重做**：v1 按「画法来源」分成 6 个**互斥**大类，一条只能
+待在一个类里——那是树，不是标签。Clothing 的实际结构是**多维标签、跨组复用**
+（30 个标签、每条挂 2~3 个，同一条能在「物品类 / 风格 / 材质」几个维度下翻到）。
+本次照 Clothing 重做。
+
+**标签体系**：21 个标签分四组，每条挂 1~4 个（平均 2.74 个，与 Clothing 密度相当）——
+
+| 组 | 标签（条数） |
+|---|---|
+| 画面类型（首标签，必挂 1 个） | 电影影像 14、场景设定 9、摄影写实 6、插画动漫 6、绘画艺术 5、商业画册 4 |
+| 风格取向（0~2 个） | 复古 6、优雅奢华 6、写实向 5、甜美梦幻 5、未来科技 4、暗黑哥特 2 |
+| 色调光影（0~1 个） | 低饱和柔光 11、暖调 9、高饱和 7、冷调 4、黑白高反差 2 |
+| 地域文化（0~1 个） | 日系 3、韩系 3、港风 2、东方美学 2 |
+
+分布：1 个 2 条、2 个 13 条、3 个 21 条、4 个 6 条。
+
+**核心价值——同一条从多个入口都能找到**：王家卫、黑色电影、德国表现主义各挂 4 个标签
+（如王家卫 = 电影影像 + 复古 + 港风 + 高饱和），想找"黑白"进「黑白高反差」、
+想找"港味"进「港风」、想找"大红大绿"进「东方美学」，不必记得它被归到哪一类。
+
+**节点**：`StyleSelector` 基类从 `BaseJsonSelector` 改为 `BaseCategorizedJsonSelector`，
+由单级下拉变为「分类 + 风格」两级，支持分类内随机（`*全部* (随机)`）。
+节点名与 key（`JsonStyleSelector`）保持不变，`__init__.py` 无需改动。
+
+**旧工作流兼容（两层）**——本次最大的技术风险点：
+改造前 widgets_values 为 6 项 `[prefix, style_select, output_mode, random_filter,
+custom_text, seed]`，改成两级后 7 项。旧工作流按位置填充会**整体错一位**
+（旧 style_select 落进 category_select），不处理会静默输出空内容。
+
+1. **前端迁移**（`js/widgets.js`）：新增 `migrateLegacyStyleWidgets`，在 `onConfigure`
+   里判断 `category_select` 的值是否在分类选项内；不在则说明是旧值，从 `item_select`
+   的选项按 `--- 分类 ---` 分段反查该风格归属，再用磁盘原始数组 `info.widgets_values`
+   还原 prefix / mode / filter / custom / seed，最后调分类回调收敛二级菜单
+2. **后端兜底**（`selector_nodes.py`）：`StyleSelector.process_text` 检测到
+   `category_select` 既非「无/随机/自定义」也不在任何分类里时，判定为旧格式，
+   按旧顺序还原参数后交给 `BaseJsonSelector.process_text` 处理
+
+**测试**：`selftest_style.py` 68 项全过——多入口验证（王家卫从 4 个分类进入都能选中）、
+每条风格在其每个分类下都存在、分类内无错挂、分类内随机只落本类、三种输出模式、
+旧格式 6 项参数还原、未知分类与已删条目兜底、标签无重复无未知、CRLF 纯净。
+
+**文档**：readme（节点表：单级 6→5、分类 7→8、四组标签清单、v2.7 changelog）、
+`styles_rules.md`（四组标签定义 + 跨分类复用示例 + 6 条易混判定 + 新增标签门槛）、本条记录。
+
 ## [2026-11-01] 录入透明浅棕波点超小比基尼兽耳套装（`json/clothing.json` 544 → 545）
 
 二哥发单张人像图 + 文字描述，要求整套录入。
@@ -91,8 +304,7 @@
 * 标签变化：内衣 20→21、全身组合 161→163、cosplay 9→10、街头风 119→121、连衣裙 101→102、民族传统 47→48、优雅风格 110→111
 * 文档同步：readme 表格 539→543、clothing_rules 计数全量对齐 + 变更记录
 
-## [2026-10-19] 新增「Random Int (随机整数)」节点（v2.6）
-
+## [2026-10-19] 新增「Random Int (随机整数)」节点（v2.7）
 给一个整数取值范围（如 1~6、12~18），按三种方式之一取一个整数输出：
 
 | 模式 | 行为 |
