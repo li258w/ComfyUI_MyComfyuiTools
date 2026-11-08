@@ -190,8 +190,8 @@ def _detect_faces(app, bgr, thresh=0.35):
     现象就是角标全写「无脸」。给图补一圈黑边，把脸在画面里的相对尺寸压下去，
     同样的脸立刻能检出（实测 score 0.8~0.9），embedding 质量不受影响。
 
-    补边图里检出的 bbox 是补边坐标系，只用来挑「最大的那张脸」，
-    不做裁剪换算（本节点不按 bbox 裁图，只用 embedding）。
+    返回 ``(faces, (dx, dy))``：补边命中时 dx/dy 是补边图的左上偏移，
+    调用方要用它把 bbox 换算回原图坐标（本节点只按 bbox 裁脸，不做别的变换）。
     """
     h, w = bgr.shape[:2]
 
@@ -199,7 +199,7 @@ def _detect_faces(app, bgr, thresh=0.35):
         app.det_model.det_thresh = th
         faces = app.get(bgr)
         if faces:
-            return faces
+            return faces, (0, 0)
 
     side = int(max(h, w) * 2.0) // 2 * 2
     canvas = np.zeros((side, side, 3), np.uint8)
@@ -209,9 +209,45 @@ def _detect_faces(app, bgr, thresh=0.35):
         app.det_model.det_thresh = th
         faces = app.get(canvas)
         if faces:
-            return faces
+            return faces, (x0, y0)
     app.det_model.det_thresh = thresh   # 别把放宽的阈值留给下一次调用
-    return []
+    return [], (0, 0)
+
+
+def _crop_face(bgr, bbox, pad=0.5, out_short=640):
+    """把检测到的脸裁出来放大，返回放大后的 BGR；脸本来就够大则返回 None。
+
+    半身 / 全身构图里脸可能只有 40~60px，直接拿原图的 embedding 区分度很差
+    （同一个人的不同图能差出 0.1 以上，比 LoRA 之间的真实差异还大）。
+    裁出来用 LANCZOS 放大到 640 再识别一次，特征明显更稳。
+    """
+    h, w = bgr.shape[:2]
+    try:
+        x0, y0, x1, y1 = [float(v) for v in bbox]
+    except Exception:
+        return None
+    bw, bh = x1 - x0, y1 - y0
+    if bw < 20 or bh < 20:
+        return None
+    if min(bw, bh) >= out_short * 0.55:
+        return None                     # 脸够大，原图特征已经很好
+
+    cx, cy = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    half = max(bw, bh) * (1.0 + pad) / 2.0
+    ix0, ix1 = int(max(0, round(cx - half))), int(min(w, round(cx + half)))
+    iy0, iy1 = int(max(0, round(cy - half))), int(min(h, round(cy + half)))
+    if ix1 - ix0 < 24 or iy1 - iy0 < 24:
+        return None
+
+    crop = bgr[iy0:iy1, ix0:ix1]
+    scale = out_short / float(max(1, min(crop.shape[0], crop.shape[1])))
+    if scale <= 1.05:
+        return None                     # 裁出来也没变大，没意义
+
+    pil = Image.fromarray(np.ascontiguousarray(crop[..., ::-1]))
+    pil = pil.resize((max(1, int(pil.width * scale)), max(1, int(pil.height * scale))),
+                     Image.LANCZOS)
+    return np.ascontiguousarray(np.asarray(pil)[..., ::-1])
 
 
 def _pick_face(faces, min_px=16):
@@ -383,7 +419,8 @@ class AQLoraStrengthTest:
                     if a.ndim == 3 and a.shape[-1] >= 3:
                         a = a[..., :3]
                     # 参考图也可能是大特写，同样要走补边兜底
-                    f = _pick_face(_detect_faces(app, _hwc3_to_bgr(a)))
+                    rfaces, _off = _detect_faces(app, _hwc3_to_bgr(a))
+                    f = _pick_face(rfaces)
                     if f is not None:
                         embs.append(np.asarray(f.normed_embedding, dtype=np.float32))
                         ref_faces += 1
@@ -554,7 +591,8 @@ class AQLoraStrengthTest:
         if app is None:
             return None, 0
         try:
-            faces = _detect_faces(app, _hwc3_to_bgr(arr))
+            bgr = _hwc3_to_bgr(arr)
+            faces, (dx, dy) = _detect_faces(app, bgr)
         except Exception as e:
             print(f"[AQ LoRA 测试] 人脸检测异常（跳过该格）：{type(e).__name__}: {e}")
             return None, 0
@@ -562,7 +600,21 @@ class AQLoraStrengthTest:
         f = _pick_face(faces)
         if f is None:
             return None, n
-        return _cos(f.normed_embedding, ref_emb), n
+        emb = f.normed_embedding
+
+        # 半身图里脸小，直接吃原图特征区分度不够：裁脸放大后再识别一次
+        patch = _crop_face(bgr, (f.bbox[0] - dx, f.bbox[1] - dy,
+                                 f.bbox[2] - dx, f.bbox[3] - dy))
+        if patch is not None:
+            try:
+                faces2, _ = _detect_faces(app, patch)
+                f2 = _pick_face(faces2)
+                if f2 is not None and float(f2.det_score) >= 0.45:
+                    emb = f2.normed_embedding
+            except Exception as e:
+                print(f"[AQ LoRA 测试] 小脸精检失败（用原特征）：{type(e).__name__}: {e}")
+
+        return _cos(emb, ref_emb), n
 
     # ------------------------------------------------------------------
     def _encode(self, clip, text):

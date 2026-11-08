@@ -175,19 +175,21 @@ bgr = np.zeros((640, 512, 3), np.uint8)   # H=640, W=512
 
 app = _FakeApp([[face]])
 got = M._detect_faces(app, bgr)
-check("首轮命中：只调 1 次、原图尺寸", got == [face] and app.shapes == [(640, 512, 3)],
+check("首轮命中：只调 1 次、原图尺寸", got[0] == [face] and app.shapes == [(640, 512, 3)],
       f"{app.shapes}")
+check("首轮命中无偏移", got[1] == (0, 0), got[1])
 
 app = _FakeApp([[], [], [face]])
 got = M._detect_faces(app, bgr)
 check("原图两轮都没有 -> 第三次用补边图", len(app.shapes) == 3 and app.shapes[2] == (1280, 1280, 3),
       app.shapes)
-check("补边后命中返回结果", got == [face])
+check("补边后命中返回结果", got[0] == [face])
+check("补边命中带回原图偏移", got[1] == (384, 320), got[1])
 check("补边图是居中的（尺寸翻倍取正方形）", app.shapes[2][0] == app.shapes[2][1])
 
 app = _FakeApp([[], [], [], []])
 got = M._detect_faces(app, bgr)
-check("四级都没检出 -> 返回空", got == [])
+check("四级都没检出 -> 返回空", got[0] == [] and got[1] == (0, 0), got)
 check("阈值恢复到调用前的值", app.det_model.det_thresh == 0.35,
       app.det_model.det_thresh)
 check("四级尝试的阈值依次为 0.35 / 0.20 / 0.35 / 0.20",
@@ -197,6 +199,28 @@ check("四级尝试的阈值依次为 0.35 / 0.20 / 0.35 / 0.20",
 app = _FakeApp([[], [], [face]])
 M._detect_faces(app, np.zeros((512, 512, 3), np.uint8))
 check("512x512 补边到 1024", app.shapes[2] == (1024, 1024, 3), app.shapes)
+
+
+print("\n=== 4c. 小脸裁切放大（半身图的关键）===")
+_canvas = np.zeros((832, 640, 3), np.uint8)
+
+out = M._crop_face(_canvas, (100, 100, 160, 160))
+check("60px 小脸会被裁出来放大", out is not None and min(out.shape[:2]) >= 600,
+      None if out is None else out.shape)
+
+out = M._crop_face(_canvas, (100, 100, 500, 500))
+check("400px 大脸不裁（原特征已够好）", out is None,
+      None if out is None else out.shape)
+
+check("小于 20px 的框不当脸", M._crop_face(_canvas, (100, 100, 110, 110)) is None)
+
+out = M._crop_face(_canvas, (-50, -50, 30, 30))
+check("越界框不崩（夹到图内）", out is None or out.ndim == 3,
+      None if out is None else out.shape)
+
+out = M._crop_face(_canvas, (0, 0, 50, 50))
+check("贴左边的脸也能裁", out is not None and out.ndim == 3,
+      None if out is None else out.shape)
 
 
 print("\n=== 5. 客观指标 _metrics ===")
