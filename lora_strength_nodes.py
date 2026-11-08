@@ -86,14 +86,31 @@ def _parse_strengths(raw):
     return out
 
 
-def _short_name(path, maxlen=16):
-    """从 LoRA 路径里取一个适合当列标题的短名字。"""
+def _text_len(draw, text, font, fs):
+    """测文字像素宽度。老版 Pillow 没有 textlength 就按字符数粗估。"""
+    try:
+        return float(draw.textlength(text, font=font))
+    except Exception:
+        return len(text) * fs * 0.62
+
+
+def _full_name(path):
+    """完整文件名（只去扩展名，不截断）。
+
+    报告是给人看的，「nana_Krea2_v2_0…」这种省略号看不出是哪一版，
+    所以报告一律用这个；宫格列标题空间紧，用 _short_name。
+    """
     base = os.path.basename(str(path).replace("\\", "/"))
     low = base.lower()
-    if low.endswith(".safetensors"):
-        base = base[:-len(".safetensors")]
-    elif "." in base:
-        base = base.rsplit(".", 1)[0]
+    for ext in (".safetensors", ".ckpt", ".pt", ".pth", ".bin", ".sft"):
+        if low.endswith(ext):
+            return base[: -len(ext)]
+    return base.rsplit(".", 1)[0] if "." in base else base
+
+
+def _short_name(path, maxlen=16):
+    """从 LoRA 路径里取一个适合当列标题的短名字。"""
+    base = _full_name(path)
     if len(base) > maxlen:
         base = base[: maxlen - 1] + "…"
     return base
@@ -163,6 +180,38 @@ def _hwc3_to_bgr(arr):
         rgb = rgb[..., :3]
     bgr = (rgb[..., ::-1] * 255.0).astype(np.uint8)
     return np.ascontiguousarray(bgr)
+
+
+def _detect_faces(app, bgr, thresh=0.35):
+    """多级人脸检测：原图 -> 降阈值 -> 补黑边再试。
+
+    retinaface 在 640 输入下最大的 anchor 只覆盖约 128px 的脸。
+    特写人像（脸占画面 60% 以上）会**一张都检不出来** —— 图里明明是端正大脸，
+    现象就是角标全写「无脸」。给图补一圈黑边，把脸在画面里的相对尺寸压下去，
+    同样的脸立刻能检出（实测 score 0.8~0.9），embedding 质量不受影响。
+
+    补边图里检出的 bbox 是补边坐标系，只用来挑「最大的那张脸」，
+    不做裁剪换算（本节点不按 bbox 裁图，只用 embedding）。
+    """
+    h, w = bgr.shape[:2]
+
+    for th in (thresh, 0.20):
+        app.det_model.det_thresh = th
+        faces = app.get(bgr)
+        if faces:
+            return faces
+
+    side = int(max(h, w) * 2.0) // 2 * 2
+    canvas = np.zeros((side, side, 3), np.uint8)
+    y0, x0 = (side - h) // 2, (side - w) // 2
+    canvas[y0:y0 + h, x0:x0 + w] = bgr
+    for th in (thresh, 0.20):
+        app.det_model.det_thresh = th
+        faces = app.get(canvas)
+        if faces:
+            return faces
+    app.det_model.det_thresh = thresh   # 别把放宽的阈值留给下一次调用
+    return []
 
 
 def _pick_face(faces, min_px=16):
@@ -294,6 +343,7 @@ class AQLoraStrengthTest:
             cols.append({
                 "slot": idx,
                 "name": lname,
+                "full": _full_name(lname),
                 "short": _short_name(lname),
                 "strengths": slist,
                 "patches": None,
@@ -303,7 +353,7 @@ class AQLoraStrengthTest:
             raise ValueError("至少要在 lora_1 ~ lora_4 里选一个 LoRA。")
 
         print(f"[AQ LoRA 测试] 共 {len(cols)} 列：" +
-              " | ".join(f"{c['short']}={[s for s, _ in c['strengths']]}" for c in cols))
+              " | ".join(f"{c['full']}={[s for s, _ in c['strengths']]}" for c in cols))
 
         # ---------------- 2. 统一规整 latent（Krea2 要 16 通道） ----------------
         latent = latent_image["samples"]
@@ -332,7 +382,8 @@ class AQLoraStrengthTest:
                     a = np.clip(a, 0.0, 1.0)
                     if a.ndim == 3 and a.shape[-1] >= 3:
                         a = a[..., :3]
-                    f = _pick_face(app.get(_hwc3_to_bgr(a)))
+                    # 参考图也可能是大特写，同样要走补边兜底
+                    f = _pick_face(_detect_faces(app, _hwc3_to_bgr(a)))
                     if f is not None:
                         embs.append(np.asarray(f.normed_embedding, dtype=np.float32))
                         ref_faces += 1
@@ -361,7 +412,7 @@ class AQLoraStrengthTest:
 
             te_affected = self._clip_affected(clip, patches, positive_text, base_pos)
             col["te_affected"] = te_affected
-            print(f"[AQ LoRA 测试] {col['short']} 影响文本编码："
+            print(f"[AQ LoRA 测试] {col['full']} 影响文本编码："
                   f"{'是（每档单独编码）' if te_affected else '否（整列复用一份编码）'}")
 
             col_res = []
@@ -398,7 +449,7 @@ class AQLoraStrengthTest:
                 tag = "（复用同强度结果）" if reused else ""
                 sim_s = "无参考图" if ref_emb is None else (
                     "未检出人脸" if sim is None else f"相似度 {sim:.4f}")
-                print(f"[AQ LoRA 测试] 列 {ci+1}/{len(cols)} {col['short']} | "
+                print(f"[AQ LoRA 测试] 列 {ci+1}/{len(cols)} {col['full']} | "
                       f"强度 {s_text} | {sim_s}{tag}")
 
             col_results.append(col_res)
@@ -502,16 +553,8 @@ class AQLoraStrengthTest:
         app, _err = _FaceEngine.get(device)
         if app is None:
             return None, 0
-        bgr = _hwc3_to_bgr(arr)
-        faces = []
         try:
-            app.det_model.det_thresh = 0.35
-            faces = app.get(bgr)
-            if not faces:
-                # 大侧脸 / 暗部人像在 0.35 下容易漏，放宽一档再试一次
-                app.det_model.det_thresh = 0.20
-                faces = app.get(bgr)
-            app.det_model.det_thresh = 0.35
+            faces = _detect_faces(app, _hwc3_to_bgr(arr))
         except Exception as e:
             print(f"[AQ LoRA 测试] 人脸检测异常（跳过该格）：{type(e).__name__}: {e}")
             return None, 0
@@ -610,13 +653,22 @@ class AQLoraStrengthTest:
         for c, col in enumerate(cols):
             x0 = pad + c * (w + pad)
             draw.rectangle([x0, pad, x0 + w, pad + header_h - 4], fill=(48, 52, 70))
-            title = f"{c+1}. {col['short']}"
-            # 名字长就自动缩小字号，别冲出格子
+            # 用完整文件名，别让标题出现省略号；放不下先缩字号，实在放不下才截断
+            title = f"{c+1}. {col['full']}"
             fs = header_h * 0.52
-            if len(title) * fs * 0.62 > w - 16:
-                fs = max(11.0, (w - 16) / max(1, len(title)) / 0.62)
+            font = _load_font(fs)
+            tw = _text_len(draw, title, font, fs)
+            if tw > w - 16:
+                fs = max(11.0, fs * (w - 16) / tw)
+                font = _load_font(fs)
+                tw = _text_len(draw, title, font, fs)
+                guard = 0
+                while tw > w - 16 and len(title) > 6 and guard < 40:
+                    title = title[:-2] + "…"
+                    tw = _text_len(draw, title, font, fs)
+                    guard += 1
             draw.text((x0 + w // 2, pad + (header_h - 4) // 2), title,
-                      fill=(240, 240, 246), font=_load_font(fs), anchor="mm")
+                      fill=(240, 240, 246), font=font, anchor="mm")
 
         # ---- 格子 ----
         for c, col_res in enumerate(col_results):
@@ -735,9 +787,10 @@ class AQLoraStrengthTest:
         L.append("=" * 88)
         L.append("LoRA 多列强度对比测评报告")
         L.append("=" * 88)
-        L.append("LoRA 列   : " + "  |  ".join(
-            f"[{i+1}] {c['short']}（{', '.join(r['label'] for r in cr)}）"
-            for i, (c, cr) in enumerate(zip(cols, col_results))))
+        L.append("LoRA 列   :")
+        for i, (c, cr) in enumerate(zip(cols, col_results), 1):
+            L.append(f"  [{i}] {c['full']}")
+            L.append(f"      强度档: {', '.join(r['label'] for r in cr)}")
         L.append(f"采样参数  : seed={seed}  steps={steps}  cfg={cfg}  "
                  f"{sampler_name}/{scheduler}  denoise={denoise}")
         L.append(f"像素基准  : 每列第 {base_i+1} 档")
@@ -757,9 +810,14 @@ class AQLoraStrengthTest:
             L.append("【人脸相似度矩阵】行 = 强度档，列 = LoRA（越接近 1 越像参考图）")
             L.append("-" * 88)
             n_rows = max(len(cr) for cr in col_results)
-            head = "强度".ljust(10)
-            for c in cols:
-                head += c["short"][:20].rjust(24)
+            # 列名可能很长（nana_Krea2_v2_000007500），直接当表头会把表格挤歪，
+            # 所以表头只放编号，编号对应的完整文件名列在表格上方
+            col_w = 12
+            for i, c in enumerate(cols, 1):
+                L.append(f"  [{i}] {c['full']}")
+            L.append("")
+            head = "强度".ljust(10) + "".join(
+                f"[{i+1}]".rjust(col_w) for i in range(len(cols)))
             L.append(head)
             for r in range(n_rows):
                 row = (col_results[0][r]["label"] if r < len(col_results[0]) else "—").ljust(10)
@@ -768,18 +826,18 @@ class AQLoraStrengthTest:
                         cell = f"{cr[r]['sim']:.4f}"
                         if cr[r]["nface"] > 1:
                             cell += f"({cr[r]['nface']}脸)"
-                        row += cell.rjust(24)
+                        row += cell.rjust(col_w)
                     elif r < len(cr):
-                        row += ("无脸" if has_ref else "-").rjust(24)
+                        row += ("无脸" if has_ref else "-").rjust(col_w)
                     else:
-                        row += "-".rjust(24)
+                        row += "-".rjust(col_w)
                 L.append(row)
             L.append("")
 
         # ---- 每列结论 ----
         for i, (c, cr) in enumerate(zip(cols, col_results)):
             L.append("-" * 88)
-            L.append(f"【列 {i+1}】{c['short']}")
+            L.append(f"【列 {i+1}】{c['full']}")
             L.append(f"    文件: {c['name']}")
             L.append("-" * 88)
             for line in self._column_summary(c, cr, threshold):
@@ -795,7 +853,7 @@ class AQLoraStrengthTest:
             for c, cr in zip(cols, col_results):
                 sims = [r["sim"] for r in cr if r["sim"] is not None]
                 stats.append({
-                    "name": c["short"],
+                    "name": c["full"],
                     "avg": (sum(sims) / len(sims)) if sims else None,
                     "peak": max(sims) if sims else None,
                 })

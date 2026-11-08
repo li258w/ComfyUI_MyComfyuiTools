@@ -95,8 +95,20 @@ for bad in ["", "   ", "abc", ",,,"]:
 
 
 # =====================================================================
-print("\n=== 2. 列标题短名 ===")
-check("去掉 .safetensors",
+print("\n=== 2. 列标题短名 / 完整名 ===")
+check("完整名不截断",
+      M._full_name("Krea2/人物/NANA/nana_Krea2_v2_000007500.safetensors")
+      == "nana_Krea2_v2_000007500",
+      M._full_name("Krea2/人物/NANA/nana_Krea2_v2_000007500.safetensors"))
+check("完整名去 .ckpt", M._full_name("a/b/abc.ckpt") == "abc")
+check("完整名保留中间的点", M._full_name("a/v1.2_final.safetensors") == "v1.2_final",
+      M._full_name("a/v1.2_final.safetensors"))
+check("短名 = 完整名截断 + …",
+      M._short_name("a/nana_Krea2_v2_000007500.safetensors") == "nana_Krea2_v2_0…",
+      M._short_name("a/nana_Krea2_v2_000007500.safetensors"))
+check("短名不超过 maxlen",
+      len(M._short_name("a/very_long_lora_name_here.safetensors", 12)) == 12)
+check("去掉了 .safetensors",
       M._short_name("Krea2/人物/NANA/nana_Krea2_v1.safetensors") == "nana_Krea2_v1",
       M._short_name("Krea2/人物/NANA/nana_Krea2_v1.safetensors"))
 check("反斜杠路径也能取",
@@ -140,6 +152,53 @@ check("值域落在 [-1,1]",
 
 
 # =====================================================================
+print("\n=== 4b. 人脸检测多级兜底（大特写必须补边）===")
+
+
+class _FakeApp:
+    """按预定顺序返回检测结果，并记录每次收到的图尺寸与阈值。"""
+
+    def __init__(self, seq):
+        self.seq = list(seq)
+        self.shapes = []
+        self.thresh = []
+        self.det_model = types.SimpleNamespace(det_thresh=0.5)
+
+    def get(self, img):
+        self.shapes.append(tuple(img.shape))
+        self.thresh.append(self.det_model.det_thresh)
+        return self.seq.pop(0) if self.seq else []
+
+
+face = object()
+bgr = np.zeros((640, 512, 3), np.uint8)   # H=640, W=512
+
+app = _FakeApp([[face]])
+got = M._detect_faces(app, bgr)
+check("首轮命中：只调 1 次、原图尺寸", got == [face] and app.shapes == [(640, 512, 3)],
+      f"{app.shapes}")
+
+app = _FakeApp([[], [], [face]])
+got = M._detect_faces(app, bgr)
+check("原图两轮都没有 -> 第三次用补边图", len(app.shapes) == 3 and app.shapes[2] == (1280, 1280, 3),
+      app.shapes)
+check("补边后命中返回结果", got == [face])
+check("补边图是居中的（尺寸翻倍取正方形）", app.shapes[2][0] == app.shapes[2][1])
+
+app = _FakeApp([[], [], [], []])
+got = M._detect_faces(app, bgr)
+check("四级都没检出 -> 返回空", got == [])
+check("阈值恢复到调用前的值", app.det_model.det_thresh == 0.35,
+      app.det_model.det_thresh)
+check("四级尝试的阈值依次为 0.35 / 0.20 / 0.35 / 0.20",
+      app.thresh == [0.35, 0.2, 0.35, 0.2], app.thresh)
+
+# 正方形大脸图也要能走补边（side 按长边算）
+app = _FakeApp([[], [], [face]])
+M._detect_faces(app, np.zeros((512, 512, 3), np.uint8))
+check("512x512 补边到 1024", app.shapes[2] == (1024, 1024, 3), app.shapes)
+
+
 print("\n=== 5. 客观指标 _metrics ===")
 H, W = 64, 64
 flat = np.ones((H, W, 3), np.float32) * 0.5
@@ -189,8 +248,9 @@ col_results = [
      fake_cell(0.90, 2, 1.0, "1.0")],
     [fake_cell(0.10, 1, 0.0, "0.0"), fake_cell(0.60, 1, 0.5, "0.5")],
 ]
-cols = [{"short": "nana_v1", "name": "p/nana_v1.safetensors"},
-        {"short": "nana_v2", "name": "p/nana_v2.safetensors"}]
+cols = [{"short": "nana_v1", "full": "nana_Krea2_v1", "name": "p/nana_Krea2_v1.safetensors"},
+        {"short": "nana_v2_0…", "full": "nana_Krea2_v2_000007500",
+         "name": "p/nana_Krea2_v2_000007500.safetensors"}]
 THR = 0.55
 
 g = NODE._make_grid(cols, col_results, THR, True)
@@ -257,6 +317,14 @@ rep2 = NODE._make_report(cols, col_results, 1, 8, 1.0, "euler", "simple",
                          1.0, True, 2, None, THR, 0, True)
 check("两列时输出横向对比", "【横向对比】" in rep2)
 check("横向对比给出峰值最高者", "峰值相似度最高" in rep2)
+check("报告用完整文件名、不截断",
+      "nana_Krea2_v2_000007500" in rep2 and "…" not in rep2, rep2[:300])
+check("列清单逐列列出完整名",
+      "[2] nana_Krea2_v2_000007500" in rep2, rep2[:400])
+check("横向对比里也是完整名（本组数据 v1 峰值最高）",
+      "· 峰值相似度最高    : nana_Krea2_v1（" in rep2, rep2[-600:])
+check("相似度矩阵表头用编号对齐",
+      "强度" in rep2 and "[2]" in rep2)
 
 rep3 = NODE._make_report(cols, col_results, 1, 8, 1.0, "euler", "simple",
                          1.0, False, 0, None, THR, 0, True)

@@ -46,7 +46,7 @@ ComfyUI_MyComfyuiTools/        # 插件根目录
 ├── lora_strength_nodes.py      # LoRA 多列强度对比 + 人脸相似度（原 aq-lora-strength-test 并入）
 ├── selftest_random_int.py      # 随机整数节点自测脚本（无需启动 ComfyUI）
 ├── selftest_resolution.py      # 分辨率节点自测脚本（无需启动 ComfyUI）
-├── selftest_lora_strength.py   # LoRA 强度对比自测脚本（打桩跑纯逻辑，96 项）
+├── selftest_lora_strength.py   # LoRA 强度对比自测脚本（打桩跑纯逻辑，113 项）
 ├── image_loader_core.py        # 图片加载器核心逻辑（扫描·排序·进度·删除）
 ├── image_loader_nodes.py       # 图片加载器节点定义（3 个节点）
 ├── selftest_image_loader.py    # 图片加载器自测脚本（无需启动 ComfyUI）
@@ -243,12 +243,19 @@ ComfyUI_MyComfyuiTools/        # 插件根目录
     - VAE 解码可能给 5D / RGBA，`_to_hwc3()` 统一收敛成 (H,W,3)
     - `_hwc3_to_bgr()` 也自带通道收敛（1/2/4 通道都能吃），否则 InsightFace 只是静默检不到脸
   - 人脸评分：本机 `insightface 0.7.3` + `buffalo_l`，ArcFace cosine。
-    **`det_thresh` 默认 0.5 会大量漏检暗调/特写人像**，现为 0.35 主判 + 检不到再降 0.20 兜底
+    **检测走 `_detect_faces()` 四级兜底**：原图 0.35 → 原图 0.20 → **补黑边到 2 倍边长** 0.35 → 补边 0.20。
+    原因见下：retinaface 在 640 输入下最大 anchor 只覆盖约 128px 的脸，
+    **脸占画面 70% 的大特写会一张都检不出来**（现象是角标全写「无脸」，看着像评分坏了）。
+    缩图 / 放大 / 降阈值都无效（`detect()` 内部会把短边重新放大到 640），只有补边有效。
+    补边图的 bbox 是补边坐标，只用来挑最大脸，不做裁剪换算。
+  - 名字：`_full_name()` 不截断（报告、日志用），`_short_name()` 截断 16 字符（宫格/CSV 用）。
+    报告里 `【列 N】` 与横向对比都是完整名；相似度矩阵表头用 `[1] [2]` 编号对齐，
+    对照表印在矩阵上方——长名字直接当表头会把表格挤歪
   - 宫格：列 = LoRA，行 = 强度档，带列标题条 + 每格左上角相似度角标
     （绿=过线 / 黄=接近 / 红=不像 / 灰=无脸），档数少的列补灰格「—」
   - 跑 Krea2 批量时 **CLIP 必须用 `qwen3vl_4b_int8`(4.6G)**：BF16 版 8.4G 会和 12.5G 主模型互挤，
     单张从 ~90s 掉到 GPU 25%、100s+
-  - 自测：`python selftest_lora_strength.py`（打桩顶掉 comfy 依赖，96 项全过）
+  - 自测：`python selftest_lora_strength.py`（打桩顶掉 comfy 依赖，113 项全过）
 
 ### 图片加载器节点（v2.5 新增，分类 `MyCustomNodes/Image`）
 
@@ -275,7 +282,7 @@ ComfyUI_MyComfyuiTools/        # 插件根目录
   - 并入原独立包 `aq-lora-strength-test` → `lora_strength_nodes.py`，
     节点 `AQLoraStrengthTest`（注册名不变，旧工作流兼容），分类改为 `MyCustomNodes/Utils`
   - `__init__.py` 按既有模式用 `update()` 合并其映射
-  - 新增自测脚本 `selftest_lora_strength.py`（10 节 96 项，含灰度/RGBA 通道收敛与宫格角标分色回归）
+  - 新增自测脚本 `selftest_lora_strength.py`（10 节 113 项，含灰度/RGBA 通道收敛与宫格角标分色回归）
 - **v2.5 新增功能**：
   - 新增图片加载器模块（`image_loader_core.py` + `image_loader_nodes.py` + `js/image_loader.js`）
   - 3 个节点：`LoadImageFromFolderQueue` / `ConfirmDeleteImage` / `ImageQueueStatus`
@@ -339,7 +346,7 @@ ComfyUI_MyComfyuiTools/        # 插件根目录
    ```
    必须用 portable 的 `python_embeded`（自带 torch / PIL / send2trash），系统 Python 缺依赖。
    脚本会把测试图送进**真实回收站**（图在临时目录下，无影响）
-6. **LoRA 强度对比有独立自测脚本**（10 节 96 项：强度解析 / 通道收敛 / 指标 / 宫格角标分色 /
+6. **LoRA 强度对比有独立自测脚本**（10 节 113 项：强度解析 / 通道收敛 / 指标 / 宫格角标分色 /
    报告文本 / CSV / `INPUT_TYPES` 与 `run` 签名一致性）：
    ```bash
    D:\AI\ComfyUI_windows\V0.7.0\python_embeded\python.exe selftest_lora_strength.py
