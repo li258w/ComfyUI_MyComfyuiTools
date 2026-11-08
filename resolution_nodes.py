@@ -1,0 +1,142 @@
+# -*- coding: utf-8 -*-
+"""分辨率选择节点（v2.9 新增）
+
+一个下拉选预设，输出宽度 / 高度两个整数，直接接 Empty Latent Image 之类的节点。
+
+* **5 个常用预设**：竖版 1440×2560 / 1080×1920，横版 1920×1080 / 2560×1440 / 3440×1440
+* **自定义**：文本框里随意填，``x`` / ``×`` / ``*`` / 逗号 / 空格 都认
+* **交换宽高**：勾一下竖横对调（1440×2560 → 2560×1440）
+* **对齐**：默认把数值对齐到 8 的倍数——潜在空间的硬要求。
+  预设值本来就都整除 8，所以只对自定义填的数起作用（1023 → 1024）。
+
+⚠️ **命名**：ComfyUI 0.43.0 核心自带一个 `ResolutionSelector`
+（`comfy_extras/nodes_resolution.py`，按「宽高比 + 百万像素」估算尺寸）。
+同名注册会被核心拒绝（Cannot register duplicate），所以这里用
+`MyResolutionPresetSelector` + 显示名「Resolution Preset (分辨率预设)」区分开。
+两者能力不同：核心那个是估算，这个是**精确固定尺寸**。
+"""
+
+import re
+
+# --- 预设 ---
+# 名字里直接带上方向，下拉里一眼能分清竖横
+PRESETS = [
+    ("竖版 1440×2560", 1440, 2560),
+    ("竖版 1080×1920", 1080, 1920),
+    ("横版 1920×1080", 1920, 1080),
+    ("横版 2560×1440", 2560, 1440),
+    ("横版 3440×1440", 3440, 1440),
+]
+PRESET_OPTIONS = [p[0] for p in PRESETS]
+PRESET_MAP = {name: (w, h) for name, w, h in PRESETS}
+
+CUSTOM_OPTION = "自定义 (Custom)"
+
+# 自定义尺寸的写法：1440x2560 / 1440×2560 / 1440*2560 / 1440,2560 / 1440 2560
+# 分隔符必须存在，否则 "14402560" 这样的数字会被误拆成两段
+_SIZE_PATTERN = re.compile(r"^(\d+)\s*(?:[xX×*＊]|[,，、]|\s)\s*(\d+)$")
+
+DEFAULT_CUSTOM = "1024x1536"
+
+
+class ResolutionPresetSelector:
+    """预设 / 自定义 的分辨率选择器，输出宽高两个整数"""
+
+    @classmethod
+    def INPUT_TYPES(s):
+        return {
+            "required": {
+                "preset": (PRESET_OPTIONS + [CUSTOM_OPTION], {"default": PRESET_OPTIONS[0]}),
+                # 只有选中「自定义」时才用得到，前端会把它藏起来
+                "custom_size": ("STRING", {
+                    "multiline": True,
+                    "default": DEFAULT_CUSTOM,
+                    "placeholder": "宽x高 例: 1024x1536（x / × / * / 逗号 / 空格 都认）",
+                }),
+            },
+            "optional": {
+                # 竖横对调：1440×2560 → 2560×1440
+                "swap_wh": ("BOOLEAN", {"default": False}),
+                # 对齐步长：8 是潜在空间的硬要求；填 1 表示不对齐
+                "align_to": ("INT", {"default": 8, "min": 1, "max": 256, "step": 1}),
+            },
+        }
+
+    RETURN_TYPES = ("INT", "INT", "STRING")
+    RETURN_NAMES = ("width", "height", "size")
+    FUNCTION = "get_resolution"
+    CATEGORY = "MyCustomNodes/Utils"
+
+    # ---------- 解析 ----------
+
+    @staticmethod
+    def parse_size(text):
+        """把 "1024x1536" 之类解析成 (宽, 高)；格式不对抛 ValueError。
+
+        这里选择直接报错而不是悄悄兜底：填错了能立刻在节点上看到红字，
+        比闷头出一张尺寸不对的图要省事。
+        """
+        raw = (text or "").strip()
+        if not raw:
+            raise ValueError("自定义尺寸为空，请填写「宽x高」，例：1024x1536")
+
+        # 只取第一行，避免多行文本框里粘进多余内容
+        raw = raw.splitlines()[0].strip()
+
+        m = _SIZE_PATTERN.match(raw)
+        if not m:
+            raise ValueError(
+                f"自定义尺寸格式无法识别：「{raw}」。"
+                f"请填「宽x高」，例：1024x1536（支持 x / × / * / 逗号 / 空格 分隔）"
+            )
+
+        width, height = int(m.group(1)), int(m.group(2))
+        if width <= 0 or height <= 0:
+            raise ValueError(f"自定义尺寸必须是正整数，当前填的是 {width}×{height}")
+        return width, height
+
+    # ---------- 对齐 ----------
+
+    @staticmethod
+    def align_value(value, align):
+        """把数值取整到 align 的倍数（四舍五入），且至少为 align 本身。"""
+        align = max(1, int(align))
+        if align == 1:
+            return max(1, int(value))
+        aligned = int(round(int(value) / align)) * align
+        # 极小的数（比如 3、对齐到 8）会被舍成 0，兜底成最小合法值
+        return max(align, aligned)
+
+    # ---------- 主逻辑 ----------
+
+    def get_resolution(self, preset, custom_size=DEFAULT_CUSTOM,
+                       swap_wh=False, align_to=8):
+        if preset in PRESET_MAP:
+            width, height = PRESET_MAP[preset]
+        elif preset == CUSTOM_OPTION:
+            width, height = self.parse_size(custom_size)
+        else:
+            # 旧工作流里存的预设被改名/删掉时的兜底，不让节点直接崩
+            raise ValueError(f"未知的预设：「{preset}」")
+
+        if swap_wh:
+            width, height = height, width
+
+        width = self.align_value(width, align_to)
+        height = self.align_value(height, align_to)
+
+        return {
+            "ui": {"text": [f"{width} × {height}"]},
+            "result": (width, height, f"{width}x{height}"),
+        }
+
+
+NODE_CLASS_MAPPINGS = {
+    # 刻意不叫 ResolutionSelector：核心 comfy_extras/nodes_resolution.py 已占用该名字，
+    # 重名会被 ComfyUI 拒绝注册（服务端仍返回核心那个节点，看起来像"插件没装上"）
+    "MyResolutionPresetSelector": ResolutionPresetSelector,
+}
+
+NODE_DISPLAY_NAME_MAPPINGS = {
+    "MyResolutionPresetSelector": "Resolution Preset (分辨率预设)",
+}
