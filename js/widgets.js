@@ -13,11 +13,13 @@ const CATEGORIZED_NODES = [
     "JsonHairstylesSelector",
     "JsonBodyTypesSelector",
     "JsonBackgroundSelector",
+    // 2026-11-03：风格改为分类版（6 大类：影视风格/摄影写实/绘画艺术/
+    // 插画动漫/场景氛围/商业时尚），从下方的单级列表移到此处
+    "JsonStyleSelector",
 ];
 
 // 单级下拉菜单的选择器节点
 const PLAIN_NODES = [
-    "JsonStyleSelector",
     "JsonEyeColorsSelector",
     "JsonPlaceSelector",
     "JsonHairColorSelector",
@@ -45,6 +47,80 @@ function buildCategoryItemMap(itemValues) {
         }
     }
     return map;
+}
+
+// 取某个 widget 的当前值（找不到返回 undefined）
+function widgetValue(node, name) {
+    const w = (node.widgets || []).find((x) => x.name === name);
+    return w ? w.value : undefined;
+}
+
+// Style Selector 旧工作流的参数迁移
+//
+// 2026-11-03 之前风格节点是单级下拉，widgets_values 为
+//   [prefix, style_select, output_mode, random_filter, custom_text, seed, (control)]
+// 改成「分类 + 风格」两级后变成
+//   [prefix, category_select, item_select, output_mode, random_filter, custom_text, seed, (control)]
+// 旧工作流按位置填充会整体错一位（旧 style_select 落进 category_select）。
+// 这里在 onConfigure 里检测并摆正：从 item_select 的完整选项反推出该风格
+// 所属分类，再用磁盘上的原始数组 info.widgets_values 还原其余字段。
+function migrateLegacyStyleWidgets(node, info) {
+    const catW = (node.widgets || []).find((w) => w.name === "category_select");
+    const itemW = (node.widgets || []).find((w) => w.name === "item_select");
+    if (!catW || !itemW) return;
+
+    const catValues = (catW.options && catW.options.values) || [];
+    const catValue = catW.value;
+
+    // 已在合法分类值（分类名或 无/随机/自定义）→ 已是新格式，无需迁移
+    if (!catValue || catValues.includes(catValue)) return;
+
+    // 反查该风格描述归属的分类
+    const map = buildCategoryItemMap((itemW.options && itemW.options.values) || []);
+    let targetCat = null;
+    for (const [cat, items] of Object.entries(map)) {
+        if (items.includes(catValue)) {
+            targetCat = cat;
+            break;
+        }
+    }
+    // 反查不到（条目可能已被删）→ 保持原样，交给后端兜底逻辑
+    if (!targetCat) return;
+
+    const vals = Array.isArray(info && info.widgets_values) ? info.widgets_values : null;
+    const prefix = vals ? vals[0] : widgetValue(node, "prefix");
+    // 错位后各 widget 上的「旧值」就是磁盘数组里的下一位；优先用原始数组
+    const mode = vals ? vals[2] : widgetValue(node, "item_select");
+    const filter = vals ? vals[3] : widgetValue(node, "output_mode");
+    const custom = vals ? vals[4] : widgetValue(node, "random_filter");
+    const seed = vals ? vals[5] : widgetValue(node, "custom_text");
+
+    const setW = (name, v) => {
+        const w = (node.widgets || []).find((x) => x.name === name);
+        if (w && v !== undefined) w.value = v;
+    };
+
+    setW("prefix", prefix);
+    setW("category_select", targetCat);
+    // 先让分类回调把第二级选项收敛到该分类，再写入具体风格，
+    // 否则 item_select 的值会被回调判为「不在列表里」而重置成 *全部*
+    if (typeof catW.callback === "function") {
+        try {
+            catW.callback(targetCat);
+        } catch (e) {
+            console.warn("[ComfyUI_MyComfyuiTools] 分类回调执行失败:", e);
+        }
+    }
+    setW("item_select", catValue);
+    setW("output_mode", mode);
+    setW("random_filter", filter);
+    setW("custom_text", custom);
+    setW("seed", seed);
+
+    console.log(
+        "[ComfyUI_MyComfyuiTools] Style Selector 旧工作流已迁移：",
+        JSON.stringify(catValue), "->", targetCat
+    );
 }
 
 // 把服务端返回的最新选项写回 widget
@@ -150,14 +226,55 @@ if (typeof document !== "undefined" && !document.getElementById("mycomfyuitools-
     document.head.appendChild(st);
 }
 
-// ── StringJoiner 接入点名：动态显示 + 自定义名 ──────────────────
-// 1) 输入口连上节点 → 标签显示所连节点的标题（过长截断），断开恢复
+// ── StringJoiner 接入点名 + 动态输入口 ────────────────────────────
+//
+// 【标签规则】（与动态输入口互不影响）
+// 1) 输入口连上节点 → 标签显示所连节点的标题（过长截断），断开后恢复
 // 2) slot_labels 每行一个自定义名（第 1 行对应 string_1），未连线的口显示自定义名
-// 3) 优先级：连上了显示源标题；没连显示自定义名；都没有显示默认 string_N
+// 3) 优先级：已连接 → 源节点标题；未连接 → 自定义名；都没有 → 默认 string_N
 // 4) label 只是前端展示，不参与序列化传值——旧工作流打开不受影响
+//
+// 【动态输入口规则】（思路同 rgthree 的 Fast Bypasser）
+//   · 初始只显示 1 个空口；
+//   · 末尾空口被连接后，在末尾追加 1 个新的空口；
+//   · 始终只保留 1 个待连接的空位；
+//   · 已建立的连接及其顺序永不改动。
+//
+// ⚠️ ComfyUI 0.43 前端机制约束（改这里之前先读一遍，全是踩过的坑）
+//   (a) 端口名不能改，端口顺序不能重排。
+//       litegraphService 的 configure() 会按 inputByName 把 data.inputs
+//       依「节点定义顺序」重排，随后 realignInputLinkSlots() 再按「名字」
+//       把连线重新指回端口。一旦重命名或交换端口名，旧工作流连线就会
+//       错位甚至丢失。→ 这里永不重命名，只用 string_1..string_8 中
+//       下一个没用过的编号，且只往末尾追加，绝不在中间插入。
+//   (b) 端口在数组里的顺序 = 后端取值顺序。
+//       graphToPrompt() 按 input.name 写 inputs[name] = [origin_id, origin_slot]，
+//       后端 join_strings 按 string_1..string_8 的名字顺序拼接。
+//       所以「数组顺序 ≡ 名字升序 ≡ 拼接顺序」必须恒成立。
+//   (c) input.link 已废弃：getter 会 warnDeprecated，setter 收到非 null 值
+//       时是空操作。判断连接一律用 node.isInputConnected(idx) /
+//       node.getInputLink(idx)；graph.links 也已是 Map，旧写法
+//       node.graph.links[linkId] 取不到东西。
+//   (d) 删端口用 node.removeInput(index)，它内部走 replaceNodeInputs 会重算
+//       后续端口的 target_slot，从后往前删不会让剩余端口错位。
+//   (e) 加载工作流同样会触发 onConnectionsChange，必须用 app.configuringGraph
+//       区分「加载中」和「用户操作」，否则打开旧图会被反复追加空口。
 const JOINER_NODES = ["StringJoiner"];
 const SLOT_LABEL_MAX = 8;
 const INPUT_TYPE = (typeof LiteGraph !== "undefined" && LiteGraph.INPUT) || 1;
+// 后端 INPUT_TYPES 声明的接入点上限（string_1 ~ string_8）
+const JOINER_MAX_SLOTS = 8;
+// 是否处于「加载工作流」阶段（此时禁止自动追加输入口）
+const joinerIsConfiguring = () => {
+    try {
+        if (!app) return false;
+        if (typeof app.configuringGraph === "boolean") return app.configuringGraph;
+        if (typeof app.configuringGraphLevel === "number") return app.configuringGraphLevel > 0;
+        return false;
+    } catch (e) {
+        return false;
+    }
+};
 
 function setupStringJoiner(nodeType) {
     // onConnectionsChange 在 nodeType 级只包装一次（每次 onNodeCreated 再包会叠罗汉）
@@ -165,9 +282,27 @@ function setupStringJoiner(nodeType) {
     nodeType.prototype.onConnectionsChange = function (type, index, connected, linkInfo) {
         if (origOcc) origOcc.apply(this, arguments);
         if (type !== INPUT_TYPE) return;
-        const input = this.inputs && this.inputs[index];
-        if (input && /^string_\d+$/.test(input.name) && this.__joinerRefreshInput) {
-            this.__joinerRefreshInput(input, connected);
+        const node = this;
+        if (!node.__joinerRefreshInput) return;
+        // 刷新被改动的那个口的显示名
+        node.__joinerRefreshInput(index);
+        // 末尾空口被占用 → 在其后补一个新的空位。
+        // 加载工作流期间不追加（见约束 (e)），否则旧图会被撑出多余空位。
+        if (connected && !joinerIsConfiguring()) {
+            node.__joinerSyncSlots();
+        }
+    };
+
+    // onConfigure 在 configure() 末尾调用。此时旧工作流的连线已按「名字」
+    // 恢复并对齐完毕，裁剪空口就不会破坏连线（详见 __joinerTrimSlots 注释）。
+    const origOnConfigure = nodeType.prototype.onConfigure;
+    nodeType.prototype.onConfigure = function (info) {
+        if (origOnConfigure) origOnConfigure.apply(this, arguments);
+        // 标记「本节点是带工作流数据加载出来的」，
+        // 避免 onNodeCreated 里的即时裁剪抢先一步把连线口删掉。
+        this.__joinerConfigured = true;
+        if (this.__joinerTrimSlots) {
+            this.__joinerTrimSlots();
         }
     };
 
@@ -176,7 +311,6 @@ function setupStringJoiner(nodeType) {
         if (origOnNodeCreated) origOnNodeCreated.apply(this, arguments);
 
         const node = this;
-        const slotInputs = (node.inputs || []).filter((i) => /^string_\d+$/.test(i.name));
         const labelWidget = (node.widgets || []).find((w) => w.name === "slot_labels");
 
         const truncate = (s) => {
@@ -184,36 +318,176 @@ function setupStringJoiner(nodeType) {
             return t.length > SLOT_LABEL_MAX ? t.slice(0, SLOT_LABEL_MAX) + "…" : t;
         };
 
+        // 当前已存在的 string_N 输入口，按编号升序（= 后端取值顺序）
+        const slotInputs = () =>
+            (node.inputs || [])
+                .filter((i) => /^string_\d+$/.test(i.name || ""))
+                .sort((a, b) => slotNumberOf(a) - slotNumberOf(b));
+
+        // 端口名 → 编号；不是 string_N 返回 -1
+        function slotNumberOf(input) {
+            const n = input && input.name;
+            return /^string_\d+$/.test(n || "") ? Number(n.slice(7)) : -1;
+        }
+
+        // 反查端口在 node.inputs 里的实时索引。
+        // add/remove 之后 index 会变，所以每次都重新查，不能缓存（见约束 (d)）。
+        const indexOfSlot = (input) => (node.inputs ? node.inputs.indexOf(input) : -1);
+
+        // 连接状态：新前端用 isInputConnected，老版本退回 input.link（见约束 (c)）
+        const isConnected = (input) => {
+            const idx = indexOfSlot(input);
+            if (idx < 0) return false;
+            if (typeof node.isInputConnected === "function") {
+                try {
+                    return !!node.isInputConnected(idx);
+                } catch (e) {
+                    /* 落到下面的兜底 */
+                }
+            }
+            return input.link != null;
+        };
+
+        // 当前已用到的最大编号
+        const maxSlotNumber = () => slotInputs().reduce((m, i) => Math.max(m, slotNumberOf(i)), 0);
+
+        // 取某端口所连源节点的标题（title 默认是节点显示名，用户改过则是自定义标题）
+        const sourceTitleOf = (input) => {
+            try {
+                const idx = indexOfSlot(input);
+                if (idx < 0) return "";
+                const link =
+                    typeof node.getInputLink === "function" ? node.getInputLink(idx) : null;
+                if (!link || !node.graph) return "";
+                const origin =
+                    typeof node.graph.getNodeById === "function"
+                        ? node.graph.getNodeById(link.origin_id)
+                        : null;
+                return origin ? truncate(origin.title) : "";
+            } catch (e) {
+                return "";
+            }
+        };
+
         // slot_labels 第 i 行 → 第 i 个输入口的自定义名
         const customLabelOf = (input) => {
             if (!labelWidget) return "";
             const lines = String(labelWidget.value || "").split("\n");
-            const idx = slotInputs.indexOf(input);
+            const idx = slotInputs().indexOf(input);
             return idx >= 0 && idx < lines.length ? lines[idx].trim() : "";
         };
 
-        node.__joinerRefreshInput = (input, connected) => {
+        // 刷新单个口的显示名。参数可以是端口对象，也可以是 node.inputs 的索引。
+        node.__joinerRefreshInput = (indexOrInput) => {
+            const input =
+                typeof indexOrInput === "number"
+                    ? (node.inputs || [])[indexOrInput]
+                    : indexOrInput;
+            if (!input || slotNumberOf(input) < 0) return;
             const custom = customLabelOf(input);
-            if (connected) {
-                let title = "";
-                if (input.link != null && node.graph) {
-                    const link = node.graph.links[input.link];
-                    const origin = link && node.graph.getNodeById(link.origin_id);
-                    // origin.title 默认就是节点的显示名（用户改过标题则用自定义标题）
-                    title = origin ? truncate(origin.title) : "";
-                }
-                input.label = title || custom || input.name;
-            } else {
-                input.label = custom || input.name;
-            }
+            input.label = isConnected(input)
+                ? sourceTitleOf(input) || custom || input.name
+                : custom || input.name;
         };
 
         const refreshAll = () => {
-            for (const input of slotInputs) {
-                node.__joinerRefreshInput(input, input.link != null);
-            }
+            for (const input of slotInputs()) node.__joinerRefreshInput(input);
         };
         node.__joinerRefreshAll = refreshAll;
+
+        // ── 输入区按需追加 ──────────────────────────────────────
+        //
+        // 规则：只在「末尾那个口已经连上」时，往末尾补一个新空口。
+        // 已建立的连接及其顺序永不改动 —— 不重命名、不交换、不插入到中间
+        // （为什么要这么保守，见文件开头约束 (a)(b)）。
+        //
+        // force = true 时跳过「加载期不追加」的守卫。
+        // 只有 __joinerTrimSlots 会在裁剪后用它：那个时机是 onConfigure 末尾，
+        // 连线已经按名字落到端口上，末尾追加一个空口不会打乱任何映射，
+        // 反而能保证「加载完就有一个可连接的空位」，不必等下一帧。
+        node.__joinerSyncSlots = (force) => {
+            if (!force && joinerIsConfiguring()) return; // 加载工作流期间不追加
+            const slots = slotInputs();
+            if (!slots.length) return;
+            // 末尾还有空位 → 它就是当前待连接的位置，无需追加
+            if (!isConnected(slots[slots.length - 1])) return;
+            // 编号必须接在已用最大编号之后，且不能超出后端声明范围
+            const nextNum = maxSlotNumber() + 1;
+            if (nextNum > JOINER_MAX_SLOTS) return;
+            const added = node.addInput("string_" + nextNum, "STRING", {
+                localized_name: "string_" + nextNum,
+                // 抄第一个 string 口的 shape：后端这些口是 optional，
+                // 前端会把它们画成空心圆（RenderShape.HollowCircle）。
+                // 不传的话新口是实心圆，跟旁边几个长得不一样。
+                // 注意 node.inputs 里还混着 widget 端口
+                // （separator_select / custom_separator / slot_labels，
+                //   它们是第二个循环里 append 上去的），所以只能按名字取。
+                shape: slots[0].shape,
+            });
+            // 新口同样走一遍标签规则（显示自定义名或默认名）
+            if (added) node.__joinerRefreshInput(added);
+        };
+
+        // 裁剪输入区：只保留「所有已连线的口」+「末尾 1 个待连接的空口」。
+        //
+        // 为什么必须等 configure 跑完（onConfigure）再裁，而不是 onNodeCreated：
+        //   ComfyUI 加载工作流时先用 createNode() 建出带全部 8 个口的节点，
+        //   再调 configure() 按「名字」把 info.inputs 里的连线重新指回端口。
+        //   提前删口会让名字/顺序与序列化数据对不上，旧工作流连线就会丢。
+        //
+        // 删除的都是「没有连线」的口，它们不携带任何连线，移除不影响取值。
+        node.__joinerTrimSlots = () => {
+            try {
+                const slots = slotInputs();
+                if (!slots.length) return;
+
+                const connected = slots.filter((i) => isConnected(i));
+
+                // 情况 A：一个都没连 → 只留编号最小的那个空口
+                if (!connected.length) {
+                    const keep = slots[0];
+                    for (let i = slots.length - 1; i >= 0; i--) {
+                        if (slots[i] === keep) continue;
+                        const idx = indexOfSlot(slots[i]);
+                        if (idx >= 0) node.removeInput(idx);
+                    }
+                    refreshAll();
+                    return;
+                }
+
+                // 情况 B：有连线 → 保留全部已连线的口；空口只留末尾 1 个
+                const lastConnectedNum = connected.reduce(
+                    (m, i) => Math.max(m, slotNumberOf(i)), 0);
+                // 末尾空口的期望编号 = 已用最大编号 + 1。
+                // 只保留正好这个编号的空口，其余空口（中间断开的、编号更靠后的）
+                // 全部删掉，再由 __joinerSyncSlots 在末尾补一个规范编号的新空位。
+                // 这样编号不会因为历史断线越飘越高，把 string_8 的额度提前耗光。
+                const wantedEmptyNum = lastConnectedNum + 1;
+                let trailingEmpty = null;
+                for (const s of slots) {
+                    if (!isConnected(s) && slotNumberOf(s) === wantedEmptyNum) {
+                        trailingEmpty = s;
+                        break;
+                    }
+                }
+                const keep = new Set(connected);
+                if (trailingEmpty) keep.add(trailingEmpty);
+
+                // 从后往前删，避免索引错位
+                for (let i = slots.length - 1; i >= 0; i--) {
+                    if (keep.has(slots[i])) continue;
+                    const idx = indexOfSlot(slots[i]);
+                    if (idx >= 0) node.removeInput(idx);
+                }
+
+                refreshAll();
+                // 末尾没有空位（连线一直连到最后一个口，或原空位编号不对）→ 补一个。
+                // 这里用 force 跳过加载期守卫：onConfigure 末尾的裁剪是安全时机。
+                node.__joinerSyncSlots(true);
+            } catch (e) {
+                console.warn("[ComfyUI_MyComfyuiTools] StringJoiner 输入口裁剪异常:", e);
+            }
+        };
 
         if (labelWidget) {
             const origCb = labelWidget.callback;
@@ -223,8 +497,27 @@ function setupStringJoiner(nodeType) {
             };
         }
 
+        // 裁剪时机：
+        //   新建节点 → createNode() 只调 onNodeCreated（不会调 configure），
+        //             此时节点还没连任何线，可以安全裁剪。
+        //   加载工作流 → createNode() 之后还会调 configure()，而 configure()
+        //             是按「端口名」把序列化数据里的连线重新指回端口的，
+        //             所以必须等它跑完（onConfigure）才能裁，否则连线会丢。
+        //
+        // 这里用微任务推迟到本轮同步代码之后：如果本节点是加载工作流来的，
+        // configure() 会在同一轮同步流程里跑完并置 __joinerConfigured；
+        // 若仍没有该标志，说明是新建节点，此时才裁剪。
+        Promise.resolve().then(() => {
+            if (!node.__joinerTrimSlots) return;
+            if (node.__joinerConfigured) return; // 加载路径：交给 onConfigure 处理
+            node.__joinerTrimSlots();
+        });
+
         // 兜底：等节点挂上 graph 后补一次（重开工作流时连线事件可能已过）
-        requestAnimationFrame(() => requestAnimationFrame(refreshAll));
+        requestAnimationFrame(() => requestAnimationFrame(() => {
+            if (node.__joinerRefreshAll) node.__joinerRefreshAll();
+            if (node.__joinerSyncSlots && !joinerIsConfiguring()) node.__joinerSyncSlots();
+        }));
     };
 }
 
@@ -243,6 +536,22 @@ app.registerExtension({
         }
 
         const isCategorized = CATEGORIZED_NODES.includes(nodeData.name);
+
+        // Style Selector 曾从单级下拉改为两级，加载旧工作流时需摆正参数位置
+        // （beforeRegisterNodeDef 对每个节点类型只调用一次，不会重复包装）
+        if (nodeData.name === "JsonStyleSelector") {
+            const origOnConfigure = nodeType.prototype.onConfigure;
+            nodeType.prototype.onConfigure = function (info) {
+                if (origOnConfigure) {
+                    origOnConfigure.apply(this, arguments);
+                }
+                try {
+                    migrateLegacyStyleWidgets(this, info);
+                } catch (e) {
+                    console.warn("[ComfyUI_MyComfyuiTools] Style Selector 旧工作流迁移异常:", e);
+                }
+            };
+        }
 
         // 保存原始的onNodeCreated
         const originalOnNodeCreated = nodeType.prototype.onNodeCreated;

@@ -517,9 +517,56 @@ class BaseCategorizedJsonSelector(BaseJsonSelector):
 
 # --- 子类列表 (JSON Selector Nodes) ---
 
-class StyleSelector(BaseJsonSelector):
+class StyleSelector(BaseCategorizedJsonSelector):
+    """风格选择器（分类版）。
+
+    2026-11-03：styles.json 的 42 条数据加了「分类」字段（影视风格 / 摄影写实 /
+    绘画艺术 / 插画动漫 / 场景氛围 / 商业时尚），节点改为「分类 + 风格」两级
+    下拉，便于按大类查找——原先单级下拉要在一长串描述里翻。
+
+    旧工作流兼容：改造前本节点是单级下拉，widgets_values 为
+    [prefix, style_select, output_mode, random_filter, custom_text, seed]，
+    共 6 项。加载到新节点后按位置填充会整体错位（旧 style_select 落进
+    category_select、旧 output_mode 落进 item_select …）。这里检测到
+    category_select 既不是三个保留项、也不在任何分类里时，即判定为旧版参数，
+    按旧顺序还原后交给单级逻辑处理，保证旧工作流出图结果不变。
+    （前端 js/widgets.js 另有 onConfigure 迁移，正常情况下会先把参数摆正；
+    此处是前端未生效时的兜底。）
+    """
+
     TARGET_JSON_FILE = "json/styles.json"
     NODE_NAME = "Style Selector"
+
+    # 两级下拉里三个非具体选项的保留值
+    _RESERVED_SELECT_VALUES = ("无 (None)", "随机 (Random)", "自定义 (Custom)")
+
+    def process_text(self, prefix, category_select, item_select="[隐藏]",
+                     output_mode=OUT_MODE_KEY, random_filter="", custom_text="", seed=0):
+        category_map = self._ensure_category_items_map()
+
+        # --- 旧版单级工作流兼容 ---
+        # 旧值必然是某个风格的「描述」或三个保留项；分类名是短词，
+        # 不会与风格描述撞车。命中说明参数整体错了一位。
+        if (category_select not in self._RESERVED_SELECT_VALUES
+                and category_select not in category_map):
+            legacy_style = category_select
+            # item_select 位置上是旧 output_mode；若前端已把非法值重置掉，
+            # 退化为默认的 Key 模式（并在日志里提示）
+            legacy_mode = item_select if item_select in OUTPUT_MODES else OUT_MODE_KEY
+            legacy_filter = output_mode if isinstance(output_mode, str) else ""
+            legacy_custom = random_filter if isinstance(random_filter, str) else ""
+            legacy_seed = custom_text if isinstance(custom_text, int) else seed
+            print(f"[{self.NODE_NAME}] 检测到旧版单级工作流参数，已按旧顺序还原："
+                  f"style={legacy_style!r}, mode={legacy_mode!r}")
+            return BaseJsonSelector.process_text(
+                self, prefix, legacy_style, legacy_mode,
+                legacy_filter, legacy_custom, legacy_seed
+            )
+
+        return super().process_text(
+            prefix, category_select, item_select, output_mode,
+            random_filter, custom_text, seed
+        )
 
 # ... (其余的 Selector 节点保持不变) ...
 
@@ -773,10 +820,14 @@ class StringJoiner:
         
         return {
             "required": {
-                "string_1": ("STRING", {"forceInput": True, "multiline": True, "default": ""}),
                 "separator_select": (separator_options, {"default": ", (逗号+空格)"}),
             },
+            # 接入点全部放在 optional：
+            # 前端改成「按需追加空端口」后，string_1 不再是第一个必填口，
+            # 用户完全可以先把第 2 个口连上。若 string_1 留在 required，
+            # 只要它没连线，后端就会报 required_input_missing 整个节点挂起。
             "optional": {
+                "string_1": ("STRING", {"forceInput": True, "multiline": True, "default": ""}),
                 "string_2": ("STRING", {"forceInput": True, "multiline": True, "default": ""}),
                 "string_3": ("STRING", {"forceInput": True, "multiline": True, "default": ""}),
                 "string_4": ("STRING", {"forceInput": True, "multiline": True, "default": ""}),
@@ -804,7 +855,10 @@ class StringJoiner:
     CATEGORY = "MyCustomNodes/Utils"
 
     # slot_labels 仅用于前端展示输入口名称，拼接逻辑不读它，加在签名末尾保证向后兼容
-    def join_strings(self, string_1, string_2="", string_3="", string_4="", string_5="", string_6="", string_7="", string_8="", separator_select="", custom_separator="", slot_labels=""):
+    # string_1 也给了默认值：前端改成「按需追加空端口」后，
+    # 接入点全部是 optional，用户可能只连第 2 个口而跳过第 1 个，
+    # 此时若 string_1 没有默认值，函数签名会直接抛 TypeError。
+    def join_strings(self, string_1="", string_2="", string_3="", string_4="", string_5="", string_6="", string_7="", string_8="", separator_select="", custom_separator="", slot_labels=""):
         # 1. 确定最终联结符
         # 使用字典查表提高可维护性
         SEPARATOR_MAP = {

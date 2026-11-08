@@ -1,127 +1,276 @@
 {
   "cinematic_realism": {
     "描述": "电影真实写实风格，强调自然光源、准确景深、电影级镜头语言",
-    "提示词": "胶片质感, 35mm镜头, 主光侧逆光, 高动态范围, 真实肤色"
+    "提示词": "胶片质感, 35mm镜头, 主光侧逆光, 高动态范围, 真实肤色",
+    "分类": [
+      "电影影像",
+      "写实向"
+    ]
   },
   "magazine_vogue": {
     "描述": "高级时尚杂志拍摄风格，重质感、高端化妆与奢侈灯光",
-    "提示词": "柔光棚拍, 高级时尚造型, 冷暖对比, 高锐度皮肤质感"
+    "提示词": "柔光棚拍, 高级时尚造型, 冷暖对比, 高锐度皮肤质感",
+    "分类": [
+      "摄影写实",
+      "优雅奢华"
+    ]
   },
   "kdrama_real": {
     "描述": "韩剧写实风格，清新、干净、人物皮肤白皙细腻、光线温柔",
-    "提示词": "自然光室内, 暖色调, 柔焦皮肤, 浅景深"
+    "提示词": "自然光室内, 暖色调, 柔焦皮肤, 浅景深",
+    "分类": [
+      "电影影像",
+      "韩系",
+      "暖调"
+    ]
   },  
   "lunevacyber_cinematic": {
     "描述": "赛博写实电影摄影风格，融合街头文化、戏剧化光影，强调真实质感与叙事氛围",
-    "提示词": "写实照片, 专业电影级摄影, 方向性硬光, 锐利戏剧阴影, 高保真细节, 复杂环境层次, 金属/液体材质反光, 霓虹与蒸汽动态元素, 情绪化姿态, 传感器颗粒(可选)"
+    "提示词": "写实照片, 专业电影级摄影, 方向性硬光, 锐利戏剧阴影, 高保真细节, 复杂环境层次, 金属/液体材质反光, 霓虹与蒸汽动态元素, 情绪化姿态, 传感器颗粒(可选)",
+    "分类": [
+      "电影影像",
+      "未来科技",
+      "写实向"
+    ]
   },
   "cyberpunk_future": {
     "描述": "未来都市赛博朋克风格，高科技摩天楼",
-    "提示词": "高饱和霓虹, 夜景, 高反差, 未来城市, 金属质感"
+    "提示词": "高饱和霓虹, 夜景, 高反差, 未来城市, 金属质感",
+    "分类": [
+      "场景设定",
+      "未来科技",
+      "高饱和",
+      "冷调"
+    ]
   },
   "ghibli_soft": {
     "描述": "吉卜力柔和动画风格，浪漫温暖，自然手绘质感",
-    "提示词": "柔光, 温暖色调, 手绘质感, 自然氛围"
+    "提示词": "柔光, 温暖色调, 手绘质感, 自然氛围",
+    "分类": [
+      "插画动漫",
+      "日系",
+      "甜美梦幻",
+      "暖调"
+    ]
   },
   "韩风冷色调网红美白滤镜": {
     "描述": "韩风冷色调网红美白滤镜",
-    "提示词": "极致冷白皮，overexposure，通体雪白。高清现实主义风格，细节丰富，动态光影，8K超清"
+    "提示词": "极致冷白皮，overexposure，通体雪白。高清现实主义风格，细节丰富，动态光影，8K超清",
+    "分类": [
+      "摄影写实",
+      "韩系",
+      "冷调"
+    ]
   },
   "portrait_studio": {
     "描述": "影棚人像照，强调光影、皮肤、质感，高解析度",
-    "提示词": "三点布光, 黑色背景, 高频皮肤修饰"
+    "提示词": "三点布光, 黑色背景, 高频皮肤修饰",
+    "分类": [
+      "摄影写实",
+      "写实向"
+    ]
   },
   "hongkong_90s": {
     "描述": "90年代港片风格，胶片暖色调、湿街、写实氛围",
-    "提示词": "Porta 400胶片, 暖黄色调, 港式街景, 轻颗粒"
+    "提示词": "Porta 400胶片, 暖黄色调, 港式街景, 轻颗粒",
+    "分类": [
+      "电影影像",
+      "复古",
+      "港风",
+      "暖调"
+    ]
   },
   "erotic_art_soft": {
     "描述": "艺术人体风格，强调曲线审美、柔光布景、突破艺术尺度",
-    "提示词": "柔光, 细腻皮肤, 美学构图, 大胆艺术尺度"
+    "提示词": "柔光, 细腻皮肤, 美学构图, 大胆艺术尺度",
+    "分类": [
+      "摄影写实",
+      "优雅奢华",
+      "低饱和柔光"
+    ]
   },
   "sci_fi_space": {
     "描述": "科幻星际风格，高科技感",
-    "提示词": "太空蓝, 金属质感, LED光条, 高科技环境"
+    "提示词": "太空蓝, 金属质感, LED光条, 高科技环境",
+    "分类": [
+      "场景设定",
+      "未来科技",
+      "冷调"
+    ]
   },
   "fantasy_forest": {
     "描述": "梦幻童话森林风格，魔法光效、奇幻自然环境",
-    "提示词": "柔光, 梦幻绿色, 光束, 精灵元素"
+    "提示词": "柔光, 梦幻绿色, 光束, 精灵元素",
+    "分类": [
+      "场景设定",
+      "甜美梦幻",
+      "低饱和柔光"
+    ]
   },
   "retro_vintage": {
     "描述": "复古胶片风格，怀旧电影色调、暖色调颗粒感",
-    "提示词": "胶片颗粒, 暖黄色调, 复古家具, 怀旧氛围"
+    "提示词": "胶片颗粒, 暖黄色调, 复古家具, 怀旧氛围",
+    "分类": [
+      "电影影像",
+      "复古",
+      "暖调"
+    ]
   },
   "minimalist_modern": {
     "描述": "北欧极简风格，干净线条、柔和自然光",
-    "提示词": "白色, 浅灰, 简约家具, 自然光"
+    "提示词": "白色, 浅灰, 简约家具, 自然光",
+    "分类": [
+      "场景设定",
+      "优雅奢华",
+      "低饱和柔光"
+    ]
   },
   "anime_school": {
     "描述": "日系轻小说校园风格，二次元动漫质感",
-    "提示词": "明亮色彩, 干净线条, 校园场景, 萌系人物"
+    "提示词": "明亮色彩, 干净线条, 校园场景, 萌系人物",
+    "分类": [
+      "插画动漫",
+      "日系",
+      "甜美梦幻"
+    ]
   },
   "impressionist_art": {
     "描述": "印象派绘画风格，柔和笔触、光影浪漫",
-    "提示词": "油画质感, 柔光, 光影斑驳, 颜色渐变"
+    "提示词": "油画质感, 柔光, 光影斑驳, 颜色渐变",
+    "分类": [
+      "绘画艺术",
+      "暖调"
+    ]
   },
   "watercolor_art": {
     "描述": "水彩绘画风格，淡雅柔和、轻盈质感",
-    "提示词": "水彩笔触, 淡色调, 渐变, 轻柔质感"
+    "提示词": "水彩笔触, 淡色调, 渐变, 轻柔质感",
+    "分类": [
+      "绘画艺术",
+      "低饱和柔光"
+    ]
   },
   "rock_music_mv": {
     "描述": "摇滚音乐MV风格，高能舞台灯光、强烈反差",
-    "提示词": "红蓝对比, 舞台灯光, 高饱和, 动态场景"
+    "提示词": "红蓝对比, 舞台灯光, 高饱和, 动态场景",
+    "分类": [
+      "电影影像",
+      "高饱和"
+    ]
   },
   "electronic_mv": {
     "描述": "电子音乐MV风格，未来感、炫酷灯光",
-    "提示词": "霓虹光效, 高饱和, 机械质感, 未来都市"
+    "提示词": "霓虹光效, 高饱和, 机械质感, 未来都市",
+    "分类": [
+      "电影影像",
+      "未来科技",
+      "高饱和"
+    ]
   },
   "luxury_advertising": {
     "描述": "奢侈品广告风格，精致光影、高级材质",
-    "提示词": "柔光, 金属光泽, 高质感, 产品展示"
+    "提示词": "柔光, 金属光泽, 高质感, 产品展示",
+    "分类": [
+      "摄影写实",
+      "优雅奢华"
+    ]
   },
   "street_photography": {
     "描述": "街头纪实摄影风格，抓拍瞬间、自然光",
-    "提示词": "浅景深, 自然光, 街头环境, 人文抓拍"
+    "提示词": "浅景深, 自然光, 街头环境, 人文抓拍",
+    "分类": [
+      "摄影写实",
+      "写实向"
+    ]
   },
   "film_noir": {
     "描述": "黑色电影风格，高反差阴影、戏剧光",
-    "提示词": "低光, 高反差, 黑白灰, 阴影戏剧化"
+    "提示词": "低光, 高反差, 黑白灰, 阴影戏剧化",
+    "分类": [
+      "电影影像",
+      "暗黑哥特",
+      "黑白高反差",
+      "复古"
+    ]
   },
   "pastel_cute": {
     "描述": "粉彩可爱风格，轻松甜美、柔和光线",
-    "提示词": "粉色, 淡蓝, 柔和光线, 萌系人物"
+    "提示词": "粉色, 淡蓝, 柔和光线, 萌系人物",
+    "分类": [
+      "插画动漫",
+      "甜美梦幻",
+      "低饱和柔光"
+    ]
   },
   "medieval_fantasy": {
     "描述": "中世纪奇幻风格,魔法元素",
-    "提示词": "古铜色, 石材质感, 魔法光效"
+    "提示词": "古铜色, 石材质感, 魔法光效",
+    "分类": [
+      "场景设定",
+      "复古"
+    ]
   },
   "japanese_onsen": {
     "描述": "日本温泉场景，和风环境、蒸汽氛围",
-    "提示词": "暖色调, 蒸汽, 自然木材, 日式建筑"
+    "提示词": "暖色调, 蒸汽, 自然木材, 日式建筑",
+    "分类": [
+      "场景设定",
+      "日系",
+      "暖调"
+    ]
   },
   "modern_office": {
     "描述": "现代办公室风格，干净光线、职场氛围",
-    "提示词": "白色, 灰色, 自然窗光, 办公设备"
+    "提示词": "白色, 灰色, 自然窗光, 办公设备",
+    "分类": [
+      "场景设定",
+      "低饱和柔光"
+    ]
   },
   "korean_drama_night": {
     "描述": "韩剧夜晚浪漫风格，温暖灯光、柔和氛围",
-    "提示词": "暖黄灯光, 夜景, 浅景深, 情感表达"
+    "提示词": "暖黄灯光, 夜景, 浅景深, 情感表达",
+    "分类": [
+      "电影影像",
+      "韩系",
+      "暖调"
+    ]
   },
   "desert_landscape": {
     "描述": "沙漠风景风格，广阔景深、金色光照",
-    "提示词": "金黄色, 广角, 沙丘, 干燥质感"
+    "提示词": "金黄色, 广角, 沙丘, 干燥质感",
+    "分类": [
+      "场景设定",
+      "暖调",
+      "高饱和"
+    ]
   },
   "rainy_city": {
     "描述": "雨中城市风格，湿街道反光、霓虹倒影",
-    "提示词": "湿反光, 高饱和霓虹, 夜景, 雨伞元素"
+    "提示词": "湿反光, 高饱和霓虹, 夜景, 雨伞元素",
+    "分类": [
+      "场景设定",
+      "高饱和",
+      "冷调"
+    ]
   },
   "Forest-Cinematic Soft Natural Light": {
     "描述": "柔和光线, 低饱和度, 大地色系, 浅景深, 照片般真实",
-    "提示词": "专业户外摄影的真实质感，色彩柔和、偏灰，整体偏暖不鲜艳并带有低饱和度的复古色调（大地色系），光线柔和，采用浅景深突出主体"
+    "提示词": "专业户外摄影的真实质感，色彩柔和、偏灰，整体偏暖不鲜艳并带有低饱和度的复古色调（大地色系），光线柔和，采用浅景深突出主体",
+    "分类": [
+      "电影影像",
+      "低饱和柔光",
+      "暖调"
+    ]
   },
   "dreamy_pastel_elegance": {
     "描述": "极致美学和超高细节的幻想风格，以柔和的马卡龙/淡雅色彩为主，强调体积光、深度场和发光背景等梦幻光影效果，构图动态且细节丰富。",
-    "提示词": "极致美学, 梦幻光影, 淡雅色调, 动态构图, 体积光, 深度场, 超高细节, 发光背景, 柔和微光"
+    "提示词": "极致美学, 梦幻光影, 淡雅色调, 动态构图, 体积光, 深度场, 超高细节, 发光背景, 柔和微光",
+    "分类": [
+      "插画动漫",
+      "甜美梦幻",
+      "低饱和柔光"
+    ]
   },
   "ForestCinematicSoftLight": {
     "描述": "绿色电影色调、软自然光、轻胶片感、低饱和背景、人像肤色自然暖调，浅景深，中长焦镜头。",
@@ -137,11 +286,20 @@
       "desaturated background",
       "outdoor portrait",
       "calm atmosphere"
+    ],
+    "分类": [
+      "电影影像",
+      "低饱和柔光"
     ]
   },
   "minimalist_highkey_lookbook": {
     "描述": "极简高调穿搭展示风格，浅色背景、柔和均匀布光、低饱和中性色调",
-    "提示词": "高调布光, 浅灰白背景, 柔和均匀光线, 低饱和, 中性微暖色调, 完整动态范围, 不过曝不死黑, 全身穿搭展示, 干净高级感"
+    "提示词": "高调布光, 浅灰白背景, 柔和均匀光线, 低饱和, 中性微暖色调, 完整动态范围, 不过曝不死黑, 全身穿搭展示, 干净高级感",
+    "分类": [
+      "商业画册",
+      "优雅奢华",
+      "低饱和柔光"
+    ]
   },
   "highkey_minimal_lookbook_en": {
     "描述": "极简高调穿搭展示风格（英文提示词版），浅色背景与柔和均匀布光",
@@ -157,11 +315,20 @@
       "full body outfit display",
       "clean minimal lookbook",
       "sharp focus"
+    ],
+    "分类": [
+      "商业画册",
+      "优雅奢华",
+      "低饱和柔光"
     ]
   },
   "fashion_ootd_breakdown_illustration": {
     "描述": "社交媒体穿搭清单插画风，米白纸底、半写实厚涂人物、环绕单品标注与手写涂鸦装饰",
-    "提示词": "时尚插画, 半写实厚涂, 柔和喷枪上色, 编辑部级时装插画, 穿搭清单海报排版, 单品环绕标注, 手写体标签, 米白纸质背景, 细手绘边框, 涂鸦爱心与星星, 黑白灰低饱和配色, 全身站姿构图"
+    "提示词": "时尚插画, 半写实厚涂, 柔和喷枪上色, 编辑部级时装插画, 穿搭清单海报排版, 单品环绕标注, 手写体标签, 米白纸质背景, 细手绘边框, 涂鸦爱心与星星, 黑白灰低饱和配色, 全身站姿构图",
+    "分类": [
+      "插画动漫",
+      "商业画册"
+    ]
   },
   "ootd_breakdown_illustration_en": {
     "描述": "社交媒体穿搭清单插画风（英文提示词版），米白纸底与环绕单品标注排版",
@@ -180,11 +347,18 @@
       "muted neutral palette",
       "full body pose",
       "centered composition"
+    ],
+    "分类": [
+      "插画动漫",
+      "商业画册"
     ]
   },
   "fashion_painted_paper_texture": {
     "描述": "半写实厚涂笔触配素纸底，仅保留画法与纸张质感，不含排版与文字",
-    "提示词": "半写实厚涂, 柔和喷枪上色, 平滑色彩过渡, 干净边缘, 素色纸张背景, 纸张纹理, 细手绘边框"
+    "提示词": "半写实厚涂, 柔和喷枪上色, 平滑色彩过渡, 干净边缘, 素色纸张背景, 纸张纹理, 细手绘边框",
+    "分类": [
+      "绘画艺术"
+    ]
   },
   "painted_paper_texture_en": {
     "描述": "半写实厚涂笔触配素纸底（英文提示词版），仅保留画法与纸张质感",
@@ -196,22 +370,56 @@
       "paper texture background",
       "paper grain texture",
       "thin hand-drawn border frame"
+    ],
+    "分类": [
+      "绘画艺术"
     ]
   },
   "wong_kar_wai_style": {
     "描述": "王家卫电影风格，霓虹夜色、抽帧动态模糊、高饱和红绿蓝、潮湿孤独的九十年代香港氛围",
-    "提示词": "Wong Kar-wai cinematic style, step-printing motion blur, neon-lit rain-slick streets, saturated red green and blue color palette, moody shadows, handheld camera movement, shallow depth of field, 1990s Hong Kong nightlife, lonely melancholic mood, dramatic color grading"
+    "提示词": "Wong Kar-wai cinematic style, step-printing motion blur, neon-lit rain-slick streets, saturated red green and blue color palette, moody shadows, handheld camera movement, shallow depth of field, 1990s Hong Kong nightlife, lonely melancholic mood, dramatic color grading",
+    "分类": [
+      "电影影像",
+      "复古",
+      "港风",
+      "高饱和"
+    ]
   },
   "zhang_yimou_style": {
     "描述": "张艺谋电影风格，浓烈原色对比、大红大绿的民俗色彩、戏剧化构图、东方乡土美学",
-    "提示词": "Zhang Yimou cinematic style, highly saturated primary colors, bold red and green contrast, folk symbolism, dramatic centered composition, rich Chinese rural aesthetics, intense color blocking, theatrical lighting, lyrical passionate mood"
+    "提示词": "Zhang Yimou cinematic style, highly saturated primary colors, bold red and green contrast, folk symbolism, dramatic centered composition, rich Chinese rural aesthetics, intense color blocking, theatrical lighting, lyrical passionate mood",
+    "分类": [
+      "电影影像",
+      "东方美学",
+      "高饱和"
+    ]
   },
   "german_expressionism": {
     "描述": "德国表现主义电影风格，黑白高反差、尖锐斜射阴影、倾斜扭曲构图、风格化布景",
-    "提示词": "German Expressionism, high-contrast black and white, sharp diagonal shadows cast on walls, tilted distorted angles, stylized surreal sets, dramatic chiaroscuro lighting, gothic ominous atmosphere, 1920s silent film aesthetic, psychological tension"
+    "提示词": "German Expressionism, high-contrast black and white, sharp diagonal shadows cast on walls, tilted distorted angles, stylized surreal sets, dramatic chiaroscuro lighting, gothic ominous atmosphere, 1920s silent film aesthetic, psychological tension",
+    "分类": [
+      "电影影像",
+      "暗黑哥特",
+      "黑白高反差",
+      "复古"
+    ]
   },
   "photorealistic_comic_inkwash_hybrid": {
     "描述": "照片级写实漫画水墨混合风，锐利墨线结构叠照片级写实渲染",
-    "提示词": "A meticulously detailed comic-illustration style built on crisp, confident inked structure providing the underlying graphic clarity, layered painterly rendering fills that structure with convincing photoreal depth and tonal nuance, dramatic directional lighting reinforcing form through both linework and rendered shadow simultaneously, a technically disciplined balance between graphic boldness and painterly subtlety, and a polished, high-production comic-illustration intensity that bridges traditional inking craft with photoreal rendering ambition. Influenced by: photorealistic comic-illustration tradition, ink-and-paint hybrid rendering technique, contemporary graphic-novel practice, painted-cover comic-art method"
+    "提示词": "A meticulously detailed comic-illustration style built on crisp, confident inked structure providing the underlying graphic clarity, layered painterly rendering fills that structure with convincing photoreal depth and tonal nuance, dramatic directional lighting reinforcing form through both linework and rendered shadow simultaneously, a technically disciplined balance between graphic boldness and painterly subtlety, and a polished, high-production comic-illustration intensity that bridges traditional inking craft with photoreal rendering ambition. Influenced by: photorealistic comic-illustration tradition, ink-and-paint hybrid rendering technique, contemporary graphic-novel practice, painted-cover comic-art method",
+    "分类": [
+      "绘画艺术",
+      "写实向",
+      "东方美学"
+    ]
+  },
+  "euromanga_hybrid_illustration": {
+    "描述": "欧风漫画风格，日式漫画线条融合欧洲图像小说构图，赛璐璐上色带自然过渡",
+    "提示词": "A hybrid illustration style built on Japanese manga-derived clean linework merged with European bande-dessinée compositional discipline, cel-based shading softened by more naturalistic tonal transition than typical manga convention, anatomically grounded proportions carrying a slightly more realistic weight than mainstream shonen or shojo tradition, meticulous, patient rendering of environment and costume detail rewarding close inspection, and a polished, cross-cultural illustration sensibility that bridges Eastern character-design fluency with Western graphic-novel craftsmanship. Influenced by: Franco-Belgian manga-influenced illustration movement, European graphic-novel tradition, hybrid manga-bande-dessinee technique, contemporary Euromanga publishing practice",
+    "分类": [
+      "插画动漫",
+      "日系",
+      "写实向"
+    ]
   }
 }
