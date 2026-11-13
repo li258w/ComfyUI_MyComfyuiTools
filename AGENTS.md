@@ -209,6 +209,19 @@ ComfyUI_MyComfyuiTools/        # 插件根目录
 
 ### 工具节点
 - **StringJoiner**: 多字符串联结工具，支持多种分隔符（逗号、句号、竖线、换行、自定义），最多8个输入
+- **AnyMerge** (`Any Merge (同类汇聚)`，v2.14 新增，`any_merge_nodes.py` + `js/any_merge.js`)
+  - 任意类型多路汇聚：多个 `*` 输入口 → 一个 `*` 输出口，按 `any_1..any_8` 顺序
+    **取第一个非 None 的值原样透传**（二哥 2026-11-13 选的 D 语义，不是合成 batch、不是打包列表）
+  - 前端照搬 StringJoiner 的动态输入口（初始 1 个空口、连上追加、只留 1 个空位、上限 8）
+  - **类型强校验**：用 LiteGraph 的 `onConnectInput(slot, type, ...)` 拦截，
+    第一个连上的实际类型锁死整组口，异类连线返回 `false` 取消；断光所有线解锁
+  - ⚠️ **端口 `type` 恒为 `*`，绝不动态改**：改了会被 `configure()` 按名字映射 /
+    `realignInputLinkSlots()` 覆盖，旧工作流连线会错位。锁定状态只存内存，不写 properties
+  - ⚠️ 加载工作流时连线是 configure 直接恢复的，**不走** `onConnectInput`，
+    所以锁定类型必须在 `onConfigure` 里从已有连线推断 + 双 rAF 兜底
+  - ⚠️ **语义限制**：普通多路直连时 ComfyUI 仍会执行所有已连线的上游，
+    本节点只丢弃其余结果；若上游是 lazy / 条件分支，未选中的分支不会被调度。
+    省不省算力取决于上游怎么搭，不取决于本节点
 - **RandomIntSelector** (`Random Int (随机整数)`，v2.7 新增，`random_int_nodes.py`)
   - 给 `min_value` / `max_value` 一个整数范围，按 `mode` 取一个整数：
     **随机**（`seed=0` 每次换，固定 seed 可复现）／**顺序**（从最小值起按 `step` 递增）／**固定**（`fixed_value`，越界自动夹到边界）
@@ -278,6 +291,12 @@ ComfyUI_MyComfyuiTools/        # 插件根目录
 
 ### 版本管理
 - `selector_nodes.py` 是当前主版本（v2.4）
+- **v2.14 新增功能**：
+  - 新增 `AnyMerge`（任意类型同类汇聚）+ `any_merge_nodes.py` / `js/any_merge.js`
+  - 前端动态输入口逻辑沿用 StringJoiner，但新增 `onConnectInput` 类型强校验；
+    端口 type 保持 `*`，锁定状态只存内存，不污染序列化
+  - `__init__.py` 按既有模式 `update()` 合并映射；`WEB_DIRECTORY` 会自动加载 `js/any_merge.js`
+  - 新增 `selftest_any_merge.py`（21 项）与 `selftest_any_merge.js`（46 项），全部通过
 - **v2.11 新增功能**：
   - 并入原独立包 `aq-lora-strength-test` → `lora_strength_nodes.py`，
     节点 `AQLoraStrengthTest`（注册名不变，旧工作流兼容），分类改为 `MyCustomNodes/Utils`
