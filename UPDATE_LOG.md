@@ -2,6 +2,57 @@
 
 ---
 
+## [2026-11-16] 新增 Qwen llama TE Skill 加载器（分组版）（v2.15）
+
+原 `comfyUI-llama-TE` 的 `QwenTE_SkillLoader` 把 31 个 Skill 全塞进一个下拉，
+一拉到底不好找。本版做一个**分组版加载器**：两级下拉，先选「skill分组」，
+第二级只列该组内的 Skill。
+
+**分组表**（`qwen_skill_groups.json`，9 组 / 31 项）：
+视频提示词 2、视频短片生成器 7、Qwen 2.1 文生图 2、图像编辑与修复 2、
+分析与反推 3、人像与人物风格 5、影像风格 4、角色与商拍设计 4、元技能 2。
+
+**实现**：
+
+* 后端 `qwen_skill_menu_nodes.py`：用 `importlib.util.spec_from_file_location`
+  按**文件路径**加载 `../comfyUI-llama-TE/skill_loader.py`（目录名带连字符，
+  常规 import 不行），对原插件**只读不改**；`SKILLS_DIR` 由原模块自己按位置推算，
+  加载后仍指向原 skills 目录
+* **输出结构与原节点逐字段一致**：
+  `{"selected": "<skill_id 或 空>", "skills": [发现skills() 原样列表], "inline_file": {...}|None}`。
+  下游 `QwenTE_ImageInfer` / `QwenTE_MultiTurnChat` 消费的正是这个 dict，
+  且「自动选择」依赖 `skills` 列表里的 id 字段 —— 所以分组**只改前端浏览方式，不动数据结构**
+* Skill id 口径：目录型 skill 的 id 是目录名，单文件型是**文件名（含扩展名）**，
+  与分组表里的键必须精确一致；未列入分组表的自动归入「未分类」
+* 前端 `js/qwen_skill_menu.js`：二级联动沿用本包 `widgets.js` 的分类选择器
+  （`JsonStyleSelector` 同款已验证模式）；路径显示与「加载临时文件」按钮
+  沿用 `comfyUI-llama-TE/web/skill_loader_path.js`，只换 `NODE_TYPE`
+* `__init__.py` 按既有模式 `update()` 合并映射；`WEB_DIRECTORY` 自动加载 JS
+
+**三个不这么写就会踩坑的地方**：
+
+1. **后端 `skill选择` 的 choices 必须是全量列表**（含「自动选择」和
+   `--- 组名 ---` 标题行）。前端只是把它**过滤**成当前分组的短列表；
+   若后端只给短列表，提交队列会报 `Value not in list`。
+2. **前端要把这份原始全量列表存进 `node.__qwenSkillMenuAllItems` 再过滤**。
+   `options.values` 会被 `applyGroupFilter` 反复覆盖，第一版直接从它解析分组，
+   切组后就永远只剩「自动选择」—— 与 `widgets.js` 的 `categoryItemMap` 闭包同理。
+3. **工作流恢复以 `skill选择` 的值为准反查分组**（`onConfigure` 里做），
+   而不是信 `skill分组` 的存档值：分组表改动后旧工作流才不会错位；
+   反查不到（Skill 被删等）回退「自动选择」并打印提示，不让队列直接报错。
+
+**降级**：原插件不在时 `INPUT_TYPES()` 返回只含「自动选择」的选项，
+`run()` 抛带期望路径的明确 `ValueError` —— 不拖垮整个 MyComfyuiTools 包。
+
+**验证**：`py_compile` / `node --check` / JSON 解析全过；分组表 9 组 / 31 项核对无误。
+本版无单独自测脚本，交互需二哥在浏览器里实测（节点搜索
+`Qwen llama TE Skill加载器（分组版）`，分类 `MyCustomNodes/Utils`）。
+
+> 补记：代码已于本日随提交 `36b3e3f` 推送，当时只标了 `__init__.py` 注释，
+> 本条与 `AGENTS.md` 的 v2.15 条目为事后补齐。
+
+---
+
 ## [2026-11-13] clothing.json 新增军绿毛领夹克学院风穿搭（546 → 547）
 
 二哥发两张同一套穿搭的镜拍照（正面 + 侧面），明确是同一套衣服，按形制查重后判定库内缺失，只录 1 条整套。

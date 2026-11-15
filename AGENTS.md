@@ -222,6 +222,21 @@ ComfyUI_MyComfyuiTools/        # 插件根目录
   - ⚠️ **语义限制**：普通多路直连时 ComfyUI 仍会执行所有已连线的上游，
     本节点只丢弃其余结果；若上游是 lazy / 条件分支，未选中的分支不会被调度。
     省不省算力取决于上游怎么搭，不取决于本节点
+- **MyQwenTESkillLoaderGrouped** (`Qwen llama TE Skill加载器（分组版）`，v2.15 新增，
+  `qwen_skill_menu_nodes.py` + `qwen_skill_groups.json` + `js/qwen_skill_menu.js`)
+  - 解决原 `comfyUI-llama-TE` 的 `QwenTE_SkillLoader` 把 31 个 Skill 一拉到底的问题：
+    两级下拉，先选「skill分组」再选组内「skill选择」（9 分组 / 31 项）
+  - **对原插件只读不改**：用 importlib 按文件路径加载
+    `comfyUI-llama-TE/skill_loader.py`（目录名带连字符，常规 import 不行）；
+    原插件不在时 `INPUT_TYPES()` 走降级分支，不让整个包崩掉
+  - **输出结构与原节点逐字段一致**：`{"selected", "skills", "inline_file"}`，
+    下游 `QwenTE_ImageInfer` / `QwenTE_MultiTurnChat` 无需改动；分组只改浏览方式
+  - ⚠️ 后端 `skill选择` 的 choices 必须是**全量列表**（含 `--- 组名 ---` 标题行），
+    前端只是过滤成短列表；否则提交队列报 `Value not in list`
+  - ⚠️ 前端要把这份原始全量列表存进 `node.__qwenSkillMenuAllItems` 再过滤：
+    `options.values` 会被反复覆盖，从它解析分组会永远只剩「自动选择」
+  - `onConfigure` 以 `skill选择` 的值反查所属分组（不信 `skill分组` 的存档值），
+    分组表改动后旧工作流不错位；值失效回退「自动选择」并打印提示
 - **RandomIntSelector** (`Random Int (随机整数)`，v2.7 新增，`random_int_nodes.py`)
   - 给 `min_value` / `max_value` 一个整数范围，按 `mode` 取一个整数：
     **随机**（`seed=0` 每次换，固定 seed 可复现）／**顺序**（从最小值起按 `step` 递增）／**固定**（`fixed_value`，越界自动夹到边界）
@@ -291,6 +306,14 @@ ComfyUI_MyComfyuiTools/        # 插件根目录
 
 ### 版本管理
 - `selector_nodes.py` 是当前主版本（v2.4）
+- **v2.15 新增功能**：
+  - 新增 `MyQwenTESkillLoaderGrouped`（Qwen TE Skill 加载器分组版）：
+    `qwen_skill_menu_nodes.py` / `qwen_skill_groups.json` / `js/qwen_skill_menu.js`
+  - 两级下拉（9 分组 / 31 个 Skill）；数据按**文件路径**复用
+    `comfyUI-llama-TE/skill_loader.py`，对原插件只读不改；
+    输出结构与原 `QwenTE_SkillLoader` 逐字段一致，下游节点无需改动
+  - `__init__.py` 按既有模式 `update()` 合并映射；`WEB_DIRECTORY` 自动加载 JS
+  - 校验：`py_compile` / `node --check` / JSON 解析通过（本版无单独自测脚本）
 - **v2.14 新增功能**：
   - 新增 `AnyMerge`（任意类型同类汇聚）+ `any_merge_nodes.py` / `js/any_merge.js`
   - 前端动态输入口逻辑沿用 StringJoiner，但新增 `onConnectInput` 类型强校验；
