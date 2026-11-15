@@ -1,0 +1,51 @@
+{
+  "视频提示词": [
+    "minimax-h3-i2v-shotlist",
+    "h3-prompt-writing"
+  ],
+  "视频短片生成器": [
+    "3d-animation-short-generator",
+    "brand-promo-video-generator",
+    "co-op-game-intro-generator",
+    "handdrawn-live-video-generator",
+    "mv-subtitle-skill-confirmed",
+    "papercraft-stop-motion-explainer",
+    "paper-collage-explainer-generator"
+  ],
+  "Qwen 2.1 文生图": [
+    "Qwen-Image-2.1-文生图.md",
+    "Qwen-Image-2.1 文生图提示词（中文输出版）.md"
+  ],
+  "图像编辑与修复": [
+    "Qwen-Image-2.1-图像编辑.md",
+    "face-restore-fidelity"
+  ],
+  "分析与反推": [
+    "image-deep-analysis",
+    "图像反推-像素级描述.md",
+    "prompt-expand-image-revert"
+  ],
+  "人像与人物风格": [
+    "impasto-oil-portrait",
+    "kr-webtoon-realism",
+    "kr-webtoon-exaggerated",
+    "realist-portrait-proportion",
+    "人像大师.md"
+  ],
+  "影像风格": [
+    "zhang-yimou-color-blocking",
+    "wes-anderson-symmetry",
+    "wong-kar-wai-cinematic-scene",
+    "german-expressionism"
+  ],
+  "角色与商拍设计": [
+    "krea2-character-sheet",
+    "outfit-details-board",
+    "fashion-collage-lookbook",
+    "minimalist-product-ad-generator"
+  ],
+  "元技能": [
+    "prompt-skill-author",
+    "领域划分专家.md"
+  ]
+}

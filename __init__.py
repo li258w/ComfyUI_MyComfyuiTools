@@ -40,6 +40,14 @@ from .any_merge_nodes import (
     NODE_DISPLAY_NAME_MAPPINGS as _ANY_MERGE_NODE_DISPLAY_NAME_MAPPINGS,
 )
 
+# --- Qwen llama TE Skill 加载器（分组版）（v2.15）：
+#     两级下拉按分组选择 comfyUI-llama-TE/skills 里的 skill，
+#     数据按文件路径加载自原插件（只读不改），输出结构与原节点逐字段一致 ---
+from .qwen_skill_menu_nodes import (
+    NODE_CLASS_MAPPINGS as _QWEN_SKILL_MENU_NODE_CLASS_MAPPINGS,
+    NODE_DISPLAY_NAME_MAPPINGS as _QWEN_SKILL_MENU_NODE_DISPLAY_NAME_MAPPINGS,
+)
+
 WEB_DIRECTORY = "./js"
 
 # 注册所有节点类
@@ -99,6 +107,10 @@ NODE_DISPLAY_NAME_MAPPINGS.update(_LORA_STRENGTH_NODE_DISPLAY_NAME_MAPPINGS)
 # 合并 Any Merge（任意类型同类汇聚）
 NODE_CLASS_MAPPINGS.update(_ANY_MERGE_NODE_CLASS_MAPPINGS)
 NODE_DISPLAY_NAME_MAPPINGS.update(_ANY_MERGE_NODE_DISPLAY_NAME_MAPPINGS)
+
+# 合并 Qwen TE Skill 加载器（分组版）
+NODE_CLASS_MAPPINGS.update(_QWEN_SKILL_MENU_NODE_CLASS_MAPPINGS)
+NODE_DISPLAY_NAME_MAPPINGS.update(_QWEN_SKILL_MENU_NODE_DISPLAY_NAME_MAPPINGS)
 
 
 # --- 热更新接口 ---
