@@ -208,6 +208,70 @@ ComfyUI_MyComfyuiTools/        # 插件根目录
 13. **JsonPhotoTypeSelector** - 照片类型 (`json/photo_type.json`) | 基类: `BaseJsonSelector`
 
 ### 工具节点
+- **Style Selector 数据规模（v2.19）**：`json/styles.json` 共 **440 条 / 26 个标签**，
+  其中原有 43 条 + **CLIO 风格库 397 条**（来自 `clio-style-node`，
+  key 前缀 `clio_`，英文长散文提示词 289~1230 字符，挂「画面类型」+「CLIO 风格库」两个标签）。
+  画面类型组扩到 10 类（新增 3D渲染 / 漫画连环 / 动画卡通 / 平面设计），
+  新增第 5 组「来源库」。改数据后同步更新 `selftest_style.py` 的 GROUPS 定义
+  （条目数/标签数已改为数据驱动，不再硬编码）。
+- **MyTextLineSelector** (`文本行读取 (随机/顺序/选择)`，v2.18 新增，
+  `text_file_nodes.py` + `js/text_file_selector.js`，分类 `MyCustomNodes/Utils`)
+  - 读 .txt / .md / .csv 等多行文件，按三种模式取一行：**随机**（范围内任取）、
+    **顺序**（起始行往下走、到结束行循环回起始）、**选择**（下拉固定挑一行）
+  - **行号一律是文件原始行号（1 起）**，跳过规则只决定"能不能被取到"，不改编号
+  - 可选跳过**空行**、**# / // 注释行**（默认都开）
+  - 顺序进度存类级字典（unique_id 隔离）；文件/范围变化自动从头；
+    随机/顺序的 IS_CHANGED 返回计数器以打破执行缓存，选择模式吃缓存
+  - **选择模式不用原生 combo**（行数多必踩 Value not in list），改用 INT 存行号 +
+    自定义下拉展示内容（受 pose_gallery_pro 教训影响）
+  - 前端：浏览文件（后端 `/mycomfyuitools/textfile/entries` 列盘符/目录/文件）、
+    行列表（`/textfile/lines`，带搜索、最多显示前 3000 行）、按模式显隐控件
+  - 编码依次尝试 utf-8-sig / utf-8 / gb18030 / gbk；上限 32MB / 20 万行
+  - 自测：`selftest_text_file_selector.py`（35 项全过）
+- **MyPoseGallerySelect** (`姿势选择 Pro · 两级/随机/悬停预览`，v2.17 新增，
+  `pose_gallery_pro.py` + `pose_gallery_data.py` + `js/pose_gallery_pro.js`，
+  分类 `MyCustomNodes/Image`)
+  - 解决原 `PoseQwen21PoseSelect` 只有一个文本框 + 弹窗、选姿势要翻 1439 张的问题
+  - **两级下拉**：一级「姿势体系」（上半身单人 400 / 全身单人・性感系 399 /
+    全身单人・标准系 365 / 双人缠绵 275）+ 随机；二级「姿势选择」1439 个具体姿势
+    （姿势名 + 视角）+ 随机
+  - **随机在点运行时抽**：seed 控件参与 IS_CHANGED，同 seed 可复现、设 randomize 每次换；
+    一级随机先抽体系，二级随机在该体系内抽
+  - **悬停缩略图**：`js/pose_gallery_pro.js` 自定义 DOM 面板，悬停二级条目 160ms 后
+    弹出 `/aicg3d_pose/assets/thumbs/*.jpg` 预览；原生 combo 保留用于序列化
+  - **只读复用原插件图库**：`pose_gallery_data.py` 来自 `li258w/comfyui-aicg3d-PoseSwap`
+    的 fork（`github.com/li258w/...`），`LIBRARY` 指向原插件 `library/`（128M），
+    不复制图库、不修改原插件；复用原插件的 `/aicg3d_pose/catalog` 和 assets 路由
+  - 输出与原节点完全一致（`pose_image`/`pose_id`/`description`），直接换掉旧节点即可；
+    兼容旧工作流里手填的裸 ID；`label≠value`  combo 传元组也能解析
+  - 自测：`selftest_pose_gallery_pro.py`（29 项全过）
+- **MySmartResizeFill** (`智能调整尺寸并填充（骨骼优化）`，v2.16 新增，
+  `smart_resize_fill_nodes.py`，分类 `MyCustomNodes/Image`)
+  - **解决什么**：ControlNet 骨骼图在横版里是人形竖条（占高度 ~90%），
+    用原「调整尺寸并填充」等比缩放到竖版时，缩放系数由宽度差决定
+    （`min(目标宽/源宽, 目标高/源高)`），同一个骨骼被缩到只剩 **26% 高度**，
+    上下全黑、缩在正中间一小坨
+  - **怎么做**：先用「彩色线条 + 亮度」识别骨架包围盒（四角 median 估背景，
+    `sat>0.04` 滤掉 `[34,34,34]` 灰边噪点），裁掉空白（padding 避免贴边），
+    再等比缩放进目标画布；**只裁空白 + 等比，绝不拉伸变形**（变形会让 ControlNet 控制线错位）
+  - 四种模式：`智能识别内容（推荐）` / `等比缩放+填充（原节点行为）` /
+    `裁剪填满（cover）` / `直接拉伸（会变形）`；另有检测方式 / 阈值 / padding /
+    对齐 / 填充色 / 插值 / 批量统一边界（视频防抖）
+  - **安全边距 `safe_margin`（默认 0.05）**：智能模式下先把有效画布按每边 margin
+    缩小再缩放，骨骼四周留白，避免头顶脚底贴边。实测边距 0→骨骼占高度 97%（贴边）、
+    0.05→88%、0.15→68%；二哥反馈贴边后加的（v2.16 内修订）
+  - `padding` 与安全边距区别：padding 是**裁切时**包围盒多留的余量，
+    safe_margin 是**缩放后**画布每边留白，两者独立
+  - **填充色预设（v2.16 修订）**：`fill_color` 改下拉 `白色 (#FFFFFF)` /
+    `黑色 (#000000)` / `自定义（用下方颜色）`，**默认白色**——PoseSwap 等图库姿势图
+    是纯白底（实测 RGB 255,255,255），白底填充才无黑框；OpenPose/DWPose 黑底骨骼选黑色。
+    选自定义时前端才显示 `custom_color` 输入框（`js/smart_resize_fill.js`，照 resolution.js
+    的联动模式）。`_resolve_fill_rgb` 兼容旧工作流直接存的 `#RRGGBB` 值。
+  - **对齐 5 选项**：居中 / 顶部 / 底部 / **左对齐 / 右对齐**（垂直、水平两轴独立计算：
+    选左/右时垂直仍居中，选上/下时水平仍居中）。左/右需要图比画布窄才有可见位移；
+    cover 填满画布时无效
+  - 全黑图或检测不到内容时自动退回普通 contain，不报错；输出前 `np.clip(0,1)`
+    防止 bicubic 振铃过冲让像素越界
 - **StringJoiner**: 多字符串联结工具，支持多种分隔符（逗号、句号、竖线、换行、自定义），最多8个输入
 - **AnyMerge** (`Any Merge (同类汇聚)`，v2.14 新增，`any_merge_nodes.py` + `js/any_merge.js`)
   - 任意类型多路汇聚：多个 `*` 输入口 → 一个 `*` 输出口，按 `any_1..any_8` 顺序
@@ -306,6 +370,18 @@ ComfyUI_MyComfyuiTools/        # 插件根目录
 
 ### 版本管理
 - `selector_nodes.py` 是当前主版本（v2.4）
+- **v2.17 新增功能**：
+  - 新增 `MyPoseGallerySelect`（姿势选择 Pro）：两级体系/姿势下拉 + 两级随机 + 悬停缩略图
+  - 数据层 `pose_gallery_data.py` 来自二哥 fork 的 `li258w/comfyui-aicg3d-PoseSwap`，
+    只读复用原插件 library/；前端 `js/pose_gallery_pro.js`
+  - **不修改原插件**：原 `PoseQwen21PoseSelect` 保持原样，新节点 key 独立、两者可共存
+  - `__init__.py` 按既有模式 `update()` 合并映射
+- **v2.16 新增功能**：
+  - 新增 `MySmartResizeFill`（智能调整尺寸并填充，骨骼图优化）+
+    `smart_resize_fill_nodes.py`，分类 `MyCustomNodes/Image`
+  - 先识别彩色骨架边界、裁空白，再等比缩放；解决横版骨骼转竖版缩成一小坨的问题
+  - 实测二哥的两张截图：原行为骨骼占高度 29%，新节点 97%（32 项自测全过）
+  - `__init__.py` 按既有模式 `update()` 合并映射
 - **v2.15 新增功能**：
   - 新增 `MyQwenTESkillLoaderGrouped`（Qwen TE Skill 加载器分组版）：
     `qwen_skill_menu_nodes.py` / `qwen_skill_groups.json` / `js/qwen_skill_menu.js`

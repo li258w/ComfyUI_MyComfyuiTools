@@ -48,6 +48,30 @@ from .qwen_skill_menu_nodes import (
     NODE_DISPLAY_NAME_MAPPINGS as _QWEN_SKILL_MENU_NODE_DISPLAY_NAME_MAPPINGS,
 )
 
+# --- 智能调整尺寸并填充（v2.16）：骨骼图先裁空白再等比缩放，横转竖不缩成一小坨 ---
+from .smart_resize_fill_nodes import (
+    NODE_CLASS_MAPPINGS as _SMART_RESIZE_FILL_NODE_CLASS_MAPPINGS,
+    NODE_DISPLAY_NAME_MAPPINGS as _SMART_RESIZE_FILL_NODE_DISPLAY_NAME_MAPPINGS,
+)
+
+# --- 姿势选择 Pro（v2.17）：两级体系 + 随机 + 悬停预览，只读复用 PoseSwap 图库 ---
+from .pose_gallery_pro import (
+    NODE_CLASS_MAPPINGS as _POSE_GALLERY_PRO_NODE_CLASS_MAPPINGS,
+    NODE_DISPLAY_NAME_MAPPINGS as _POSE_GALLERY_PRO_NODE_DISPLAY_NAME_MAPPINGS,
+)
+
+# --- 姿势骨架选择 Pro（v2.19）：读 G 盘 OpenPose 骨架库，两级 + 随机 + 悬停预览 ---
+from .skeleton_gallery import (
+    NODE_CLASS_MAPPINGS as _SKELETON_GALLERY_NODE_CLASS_MAPPINGS,
+    NODE_DISPLAY_NAME_MAPPINGS as _SKELETON_GALLERY_NODE_DISPLAY_NAME_MAPPINGS,
+)
+
+# --- 文本行读取（v2.18）：随机/顺序/选择三种取行方式 ---
+from .text_file_nodes import (
+    NODE_CLASS_MAPPINGS as _TEXTFILE_NODE_CLASS_MAPPINGS,
+    NODE_DISPLAY_NAME_MAPPINGS as _TEXTFILE_NODE_DISPLAY_NAME_MAPPINGS,
+)
+
 WEB_DIRECTORY = "./js"
 
 # 注册所有节点类
@@ -111,6 +135,22 @@ NODE_DISPLAY_NAME_MAPPINGS.update(_ANY_MERGE_NODE_DISPLAY_NAME_MAPPINGS)
 # 合并 Qwen TE Skill 加载器（分组版）
 NODE_CLASS_MAPPINGS.update(_QWEN_SKILL_MENU_NODE_CLASS_MAPPINGS)
 NODE_DISPLAY_NAME_MAPPINGS.update(_QWEN_SKILL_MENU_NODE_DISPLAY_NAME_MAPPINGS)
+
+# 合并 姿势选择 Pro
+NODE_CLASS_MAPPINGS.update(_POSE_GALLERY_PRO_NODE_CLASS_MAPPINGS)
+NODE_DISPLAY_NAME_MAPPINGS.update(_POSE_GALLERY_PRO_NODE_DISPLAY_NAME_MAPPINGS)
+
+# 合并 文本行读取
+NODE_CLASS_MAPPINGS.update(_TEXTFILE_NODE_CLASS_MAPPINGS)
+NODE_DISPLAY_NAME_MAPPINGS.update(_TEXTFILE_NODE_DISPLAY_NAME_MAPPINGS)
+
+# 合并 姿势骨架选择 Pro
+NODE_CLASS_MAPPINGS.update(_SKELETON_GALLERY_NODE_CLASS_MAPPINGS)
+NODE_DISPLAY_NAME_MAPPINGS.update(_SKELETON_GALLERY_NODE_DISPLAY_NAME_MAPPINGS)
+
+# 合并 智能调整尺寸并填充
+NODE_CLASS_MAPPINGS.update(_SMART_RESIZE_FILL_NODE_CLASS_MAPPINGS)
+NODE_DISPLAY_NAME_MAPPINGS.update(_SMART_RESIZE_FILL_NODE_DISPLAY_NAME_MAPPINGS)
 
 
 # --- 热更新接口 ---
@@ -334,7 +374,229 @@ def _register_image_loader_routes():
             return web.Response(status=500)
 
 
+def _register_skeleton_routes():
+    """姿势骨架库接口：目录清单 + 悬停预览图 + 重新扫描。
+
+    骨架库在 G 盘（不在 ComfyUI 的 input/output 下），所以不能走 LoadImage，
+    必须自己开接口给前端拉缩略图。
+    """
+    try:
+        from server import PromptServer
+        from aiohttp import web
+    except Exception as e:
+        print(f"[ComfyUI_MyComfyuiTools] 骨架库接口未启用（依赖缺失）: {e}")
+        return
+
+    server = getattr(PromptServer, "instance", None)
+    if server is None:
+        print("[ComfyUI_MyComfyuiTools] 骨架库接口未启用（PromptServer 未就绪）")
+        return
+
+    routes = server.routes
+
+    @routes.get("/mycomfyuitools/skeleton/catalog")
+    async def skeleton_catalog(request):
+        from . import skeleton_gallery_data as d
+
+        try:
+            if request.query.get("refresh") == "1":
+                d.refresh()
+            items = [{"id": i, "system": d.split_id(i)[0], "category": d.category_of(i),
+                      "label": d.label(i)}
+                     for i in d.ids_in_system()]
+            return web.json_response({
+                "ok": True, "root": str(d.root()),
+                "systems": d.systems(), "counts": d.counts(),
+                "total": len(items), "items": items,
+            })
+        except Exception as e:
+            return web.json_response({"ok": False, "error": str(e), "items": []})
+
+    @routes.get("/mycomfyuitools/skeleton/preview")
+    async def skeleton_preview(request):
+        from . import skeleton_gallery_data as d
+
+        rid = request.query.get("id", "")
+        try:
+            p = d.path_of(rid)
+        except Exception:
+            return web.Response(status=404)
+        try:
+            return web.Response(body=p.read_bytes(), content_type="image/png",
+                                headers={"Cache-Control": "max-age=3600"})
+        except Exception:
+            return web.Response(status=500)
+
+    @routes.post("/mycomfyuitools/skeleton/refresh")
+    async def skeleton_refresh(request):
+        from . import skeleton_gallery_data as d
+
+        try:
+            d.refresh()
+            return web.json_response({"ok": True, "systems": d.systems(),
+                                      "counts": d.counts(),
+                                      "total": len(d.ids_in_system())})
+        except Exception as e:
+            return web.json_response({"ok": False, "error": str(e)})
+
+
+def _register_textfile_routes():
+    """文本行读取节点的文件浏览 + 行列表接口。
+
+    GET /mycomfyuitools/textfile/entries?path=   列盘符/目录/文本文件
+    GET /mycomfyuitools/textfile/lines?path=...  返回文件的行（含原始行号）
+    """
+    try:
+        import os
+        from pathlib import Path
+
+        from aiohttp import web
+        from server import PromptServer
+
+        from . import text_file_nodes as tf
+    except Exception as e:
+        print(f"[ComfyUI_MyComfyuiTools] 文本文件接口未启用（依赖缺失）: {e}")
+        return
+
+    server = getattr(PromptServer, "instance", None)
+    if server is None:
+        print("[ComfyUI_MyComfyuiTools] 文本文件接口未启用（PromptServer 未就绪）")
+        return
+
+    routes = server.routes
+
+    def _clean(v):
+        return str(v or "").strip().strip('"').strip("'").strip()
+
+    @routes.get("/mycomfyuitools/textfile/entries")
+    async def textfile_entries(request):
+        """列盘符 → 目录 → 文本文件，供前端文件浏览器用。"""
+        raw = _clean(request.query.get("path", ""))
+        try:
+            if not raw:
+                drives = [{"name": f"{c}:\\", "path": f"{c}:\\", "type": "dir"}
+                          for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ" if os.path.exists(f"{c}:\\")]
+                return web.json_response({"ok": True, "path": "", "parent": None,
+                                          "entries": drives})
+
+            p = Path(raw)
+            current = None
+            if p.is_file():
+                current = str(p)
+                p = p.parent
+            if not p.exists():
+                return web.json_response({"ok": False, "error": f"路径不存在：{p}"})
+            if not p.is_dir():
+                p = p.parent
+
+            dirs, files = [], []
+            try:
+                for entry in sorted(p.iterdir(), key=lambda x: x.name.lower()):
+                    name = entry.name
+                    if name.startswith(".") or name in ("$Recycle.Bin", "System Volume Information"):
+                        continue
+                    try:
+                        if entry.is_dir():
+                            dirs.append({"name": name, "path": str(entry), "type": "dir"})
+                        elif entry.suffix.lower() in tf.TEXT_EXTS:
+                            files.append({"name": name, "path": str(entry), "type": "file",
+                                          "size": entry.stat().st_size})
+                    except OSError:
+                        continue
+            except Exception as e:
+                return web.json_response({"ok": False, "error": f"无法读取目录：{e}"})
+
+            return web.json_response({
+                "ok": True, "path": str(p),
+                "parent": str(p.parent) if p.parent != p else None,
+                "current": current, "entries": dirs + files,
+            })
+        except Exception as e:
+            return web.json_response({"ok": False, "error": str(e)})
+
+    @routes.get("/mycomfyuitools/textfile/lines")
+    async def textfile_lines(request):
+        """返回文件的行（原始行号 + 文本），前端用于渲染行下拉。"""
+        raw = _clean(request.query.get("path", ""))
+        skip_empty = request.query.get("skip_empty", "1") not in ("0", "false", "False")
+        skip_comments = request.query.get("skip_comments", "1") not in ("0", "false", "False")
+        try:
+            rows = tf.load_lines(raw, skip_empty, skip_comments)
+            limit = 3000  # 前端只渲染前 3000 行，避免塞爆 DOM
+            items = [{"no": n, "text": t} for n, t in rows[:limit]]
+            return web.json_response({
+                "ok": True, "count": len(rows), "shown": len(items),
+                "truncated": len(rows) > limit, "items": items,
+            })
+        except Exception as e:
+            return web.json_response({"ok": False, "error": str(e), "items": []})
+
+
+def _register_style_thumb_routes():
+    """Style Selector 的缩略图接口（v2.19 接入 CLIO 缩略图）。
+
+    GET /mycomfyuitools/style/thumb?desc=<风格描述>
+    → 按 styles.json 里该条目的 `缩略图` 字段，读 clio-style-node 的 gallery 缩略图。
+    """
+    try:
+        import json as _json
+        from pathlib import Path
+
+        from aiohttp import web
+        from server import PromptServer
+    except Exception as e:
+        print(f"[ComfyUI_MyComfyuiTools] 风格缩略图接口未启用（依赖缺失）: {e}")
+        return
+
+    server = getattr(PromptServer, "instance", None)
+    if server is None:
+        print("[ComfyUI_MyComfyuiTools] 风格缩略图接口未启用（PromptServer 未就绪）")
+        return
+
+    routes = server.routes
+    ROOT = Path(__file__).resolve().parent
+    THUMB_DIR = ROOT.parent / "clio-style-node" / "gallery" / "krea2" / "thumbs"
+    _cache = {"sig": None, "map": {}}
+
+    def _desc_to_file():
+        p = ROOT / "json" / "styles.json"
+        try:
+            sig = p.stat().st_mtime_ns
+        except OSError:
+            return {}
+        if _cache["sig"] != sig:
+            try:
+                data = _json.loads(p.read_text(encoding="utf-8"))
+                _cache["map"] = {
+                    v["描述"]: v["缩略图"]
+                    for v in data.values()
+                    if isinstance(v, dict) and v.get("缩略图")
+                }
+                _cache["sig"] = sig
+            except Exception as e:
+                print(f"[ComfyUI_MyComfyuiTools] 读取 styles.json 失败: {e}")
+                return {}
+        return _cache["map"]
+
+    @routes.get("/mycomfyuitools/style/thumb")
+    async def style_thumb(request):
+        desc = request.query.get("desc", "")
+        fn = _desc_to_file().get(desc)
+        if not fn:
+            raise web.HTTPNotFound()
+        # 安全：只接受纯文件名，禁止路径穿越
+        if Path(fn).name != fn or not fn.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+            raise web.HTTPNotFound()
+        target = THUMB_DIR / fn
+        if not target.is_file():
+            raise web.HTTPNotFound()
+        return web.FileResponse(target, headers={"Cache-Control": "private, max-age=3600"})
+
+
 _register_refresh_route()
 _register_image_loader_routes()
+_register_skeleton_routes()
+_register_textfile_routes()
+_register_style_thumb_routes()
 
 __all__ = ['NODE_CLASS_MAPPINGS', 'NODE_DISPLAY_NAME_MAPPINGS', 'WEB_DIRECTORY']

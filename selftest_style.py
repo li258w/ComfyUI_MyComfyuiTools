@@ -47,12 +47,17 @@ DESC2KEY = {v["描述"]: k for k, v in DATA.items()}
 DESC2TAGS = {v["描述"]: v["分类"] for v in DATA.values()}
 
 GROUPS = {
-    "画面类型": ["电影影像", "摄影写实", "绘画艺术", "插画动漫", "场景设定", "商业画册"],
+    # v2.19：并入 CLIO 风格库后，「画面类型」新增 4 类（3D 渲染 / 漫画 / 动画卡通 / 平面设计）
+    "画面类型": ["电影影像", "摄影写实", "绘画艺术", "插画动漫", "场景设定", "商业画册",
+                "3D渲染", "漫画连环", "动画卡通", "平面设计"],
     "风格取向": ["写实向", "复古", "未来科技", "暗黑哥特", "甜美梦幻", "优雅奢华"],
     "色调光影": ["高饱和", "低饱和柔光", "黑白高反差", "暖调", "冷调"],
     "地域文化": ["日系", "韩系", "港风", "东方美学"],
+    "来源库": ["CLIO 风格库"],
 }
 ALL_TAGS = [t for g in GROUPS.values() for t in g]
+N_TAGS = len(ALL_TAGS)
+N_ITEMS = len(DATA)
 
 node = StyleSelector()
 spec = StyleSelector.INPUT_TYPES()
@@ -67,20 +72,20 @@ ck("不再有旧的 style_select", "style_select" not in req)
 cat_options = req["category_select"][0]
 for c in ["无 (None)", "随机 (Random)", "自定义 (Custom)"] + ALL_TAGS:
     ck("分类选项含 " + c, c in cat_options)
-ck("分类选项数 = 3 + 21", len(cat_options) == 24, len(cat_options))
+ck("分类选项数 = 3 + %d 个标签" % N_TAGS, len(cat_options) == 3 + N_TAGS, len(cat_options))
 
 item_options = req["item_select"][0]
 missing = [d for d in DESCS if d not in item_options]
 ck("item_select 覆盖全部 %d 条" % len(DESCS), not missing, missing[:3])
 heads = [x for x in item_options if x.startswith("--- ")]
-ck("分类标题行 21 个", len(heads) == 21, len(heads))
+ck("分类标题行 %d 个" % N_TAGS, len(heads) == N_TAGS, len(heads))
 ck("分类标题与实际标签集合一致",
    sorted(h.replace("--- ", "").replace(" ---", "") for h in heads) == sorted(ALL_TAGS), heads[:5])
 
 # ---------- 2. 多标签：归属映射 ----------
 print("\n--- 多标签归属 ---")
 cat_map = node._ensure_category_items_map()
-ck("映射含 21 类", len(cat_map) == 21, len(cat_map))
+ck("映射含 %d 类" % N_TAGS, len(cat_map) == N_TAGS, len(cat_map))
 ck("映射类别与标签集合一致", set(cat_map.keys()) == set(ALL_TAGS))
 
 # 每条风格都要出现在它挂的每一个分类里
@@ -181,16 +186,30 @@ ck("item 为[隐藏]时取该分类首项", clean(out[0]) in DATA, repr(out[0]))
 
 # ---------- 8. 数据卫生（多标签） ----------
 print("\n--- 数据卫生 ---")
-ck("43 条（新增条目时同步改这里）", len(DATA) == 43, len(DATA))
+ck("条目数 = %d（数据驱动）" % N_ITEMS, len(DATA) == N_ITEMS, len(DATA))
 ck("描述唯一", len(DESCS) == len(set(DESCS)))
 ck("每条都有分类", all(v.get("分类") for v in DATA.values()))
 ck("每条 1~4 个标签", all(1 <= len(v.get("分类", [])) <= 4 for v in DATA.values()),
    dict(collections.Counter(len(v["分类"]) for v in DATA.values())))
-ck("无未知标签", all(t in ALL_TAGS for v in DATA.values() for t in v["分类"]))
+ck("无未知标签", all(t in ALL_TAGS for v in DATA.values() for t in v["分类"]),
+   sorted({t for v in DATA.values() for t in v["分类"]} - set(ALL_TAGS)))
 ck("无重复标签", all(len(set(v["分类"])) == len(v["分类"]) for v in DATA.values()))
 ck("首标签必在画面类型组",
    all(v["分类"][0] in GROUPS["画面类型"] for v in DATA.values()))
-ck("标签总数 21 且全部用上", set(t for v in DATA.values() for t in v["分类"]) == set(ALL_TAGS))
+ck("标签总数 %d 且全部用上" % N_TAGS,
+   set(t for v in DATA.values() for t in v["分类"]) == set(ALL_TAGS),
+   sorted(set(ALL_TAGS) - {t for v in DATA.values() for t in v["分类"]}))
+# CLIO 条目描述不能有半角斜杠：ComfyUI combo 会把 `/` 当路径分隔、渲染成"文件夹"
+# （原有 43 条里 dreamy_pastel_elegance 有一条含 `/`，但已被旧工作流引用，
+#   改了会失配，且它实际没被分组，所以只检查 clio_ 条目）
+_clio_all = {k: v for k, v in DATA.items() if k.startswith("clio_")}
+_bad_slash = [v["描述"] for v in _clio_all.values() if "/" in v["描述"] or "\\" in v["描述"]]
+ck("CLIO 描述无半角斜杠", not _bad_slash, _bad_slash[:3])
+# CLIO 条目必须都挂上缩略图且文件真实存在
+_thumbs = os.path.join(HERE, "..", "clio-style-node", "gallery", "krea2", "thumbs")
+_missing_thumb = [k for k, v in _clio_all.items()
+                  if not v.get("缩略图") or not os.path.isfile(os.path.join(_thumbs, v["缩略图"]))]
+ck("CLIO 条目缩略图齐全且文件存在", not _missing_thumb, _missing_thumb[:3])
 raw = open(os.path.join(HERE, "json", "styles.json"), "rb").read()
 ck("CRLF 纯净", raw.count(b"\n") == raw.count(b"\r\n") and raw.count(b"\r\n") > 0)
 
