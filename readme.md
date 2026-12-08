@@ -42,14 +42,22 @@
 
 | 节点 | 数据文件 | 条目数 | 分类数 |
 | --- | --- | ---: | ---: |
-| **Clothing Selector** | `json/clothing.json` | 595 | 30 |
+| **Clothing Selector** | `json/clothing.json` | 655 | 30 |
 | **Pose Selector** | `json/pose.json` | 319 | 9 |
 | **Background Selector** | `json/background.json` | 425 | 9 |
 | **Composition Selector** | `json/composition.json` | 94 | 10 |
-| **Shoes Selector** | `json/shoes.json` | 73 | 14 |
+| **Shoes Selector** | `json/shoes.json` | 94 | 14 |
 | **Hairstyles Selector** | `json/hairstyles.json` | 61 | 7 |
 | **Body Types Selector** | `json/body_types.json` | 43 | 7 |
-| **Style Selector** | `json/styles.json` | 43 | 21 |
+| **Style Selector** | `json/styles.json` | 440 | 29 |
+
+> 📌 **穿搭示例图（2026-12-05 起，已全量）**：节点下部显示所选条目的配图；节点上还有「选图」按钮，
+> 点开是图库面板——左侧带图条目列表、右侧大图，点一下即可选中。**655 条全部配图**（存于 `thumbs/outfits/`，
+> 共约 15 MB）。出图规则按类目区分：`全身组合` / `套装（有鞋）` 用模特全身照，其余（上装 / 下装 /
+> 连衣裙 / 内衣 / 泳装 / 儿童款）一律是**不含人物的纯衣物商品图**（隐形人台、平铺或衣架悬挂）。
+> 要给新条目配图：在 JSON 里加 `缩略图` 字段（纯文件名），把图片放进 `thumbs/outfits/`；
+> 后端按 json 名白名单取图，禁止路径穿越。
+> 注：ComfyUI 用的是原生下拉，选项无法浮图，故用图库面板替代。
 
 > 📌 **Style Selector 2026-11-03 起改为分类版**（原本是单级下拉，42 条挤在一个菜单里不好找）。
 > 标签体系与 Clothing 一致：**一条风格挂 2~4 个标签、跨组复用**，同一条能从
@@ -83,7 +91,7 @@
   混在发型分类里会让同一个发型散落在七八个类目下、选起来没完。
 * **Body Types Selector**（7 类）
   中性/其他、丰满/曲线、其他/状态、强壮/敦实、极端/夸张、纤细/瘦小、运动/健美
-* **Style Selector**（21 个标签 / 四组）
+* **Style Selector**（21 个基础标签 / 四组，另有 7 个 CLIO 一级分类变体 `-Clio` 与 1 个来源标签，共 29 个可选值）
   *画面类型*：电影影像、摄影写实、绘画艺术、插画动漫、场景设定、商业画册
   *风格取向*：写实向、复古、未来科技、暗黑哥特、甜美梦幻、优雅奢华
   *色调光影*：高饱和、低饱和柔光、黑白高反差、暖调、冷调

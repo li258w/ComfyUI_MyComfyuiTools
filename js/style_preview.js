@@ -46,22 +46,10 @@ app.registerExtension({
             box.append(img, tip, cap);
 
             let req = 0;
-            const update = () => {
-                const val = String(itemW.value || "");
-                // 分类内随机 / 隐藏 / 分类标题：不显示具体图
-                if (!isValidStyle(val)) {
-                    img.style.display = "none";
-                    tip.style.display = "grid";
-                    const cat = String(catW?.value || "");
-                    tip.textContent = val === "*全部* (随机)" || val.includes("(随机)")
-                        ? `随机：从「${cat.replace(" (Random)", "")}」里抽一个，预览不固定`
-                        : "从下拉里选一个具体风格，这里显示预览图";
-                    cap.textContent = "";
-                    img.removeAttribute("src");
-                    return;
-                }
+
+            const showImage = (desc) => {
                 const n = ++req;
-                cap.textContent = val;
+                cap.textContent = desc;
                 img.onload = () => {
                     if (n !== req) return;
                     img.style.display = "block";
@@ -73,8 +61,73 @@ app.registerExtension({
                     tip.style.display = "grid";
                     tip.textContent = NO_PREVIEW;
                 };
-                img.src = api.apiURL(`/mycomfyuitools/style/thumb?desc=${encodeURIComponent(val)}`);
+                img.src = api.apiURL(`/mycomfyuitools/style/thumb?desc=${encodeURIComponent(desc)}`);
             };
+
+            // 随机模式：向后端问「按当前 分类/条目/seed 会选中哪条」。
+            // 新版前端丢弃后端 send_sync 的自定义事件（Unknown message type），故走 HTTP。
+            let fetchToken = 0;
+            const fetchRandom = async () => {
+                const token = ++fetchToken;
+                const filtW = findWidget(node, "random_filter");
+                const seedW = findWidget(node, "seed");
+                const q = `json=styles&category_select=${encodeURIComponent(String(catW?.value || ""))}` +
+                          `&item_select=${encodeURIComponent(String(itemW.value || ""))}` +
+                          `&random_filter=${encodeURIComponent(String(filtW?.value || ""))}` +
+                          `&seed=${encodeURIComponent(String(seedW?.value ?? 0))}`;
+                try {
+                    const res = await fetch(api.apiURL(`/mycomfyuitools/selector/random?${q}`));
+                    const d = await res.json();
+                    if (token !== fetchToken) return;
+                    if (!d.ok || !d.desc) {
+                        img.style.display = "none";
+                        tip.style.display = "grid";
+                        tip.textContent = "随机预览取不到：" + (d.error || "该条件下没有条目");
+                        cap.textContent = "";
+                        return;
+                    }
+                    showImage(d.desc);
+                } catch (e) {
+                    if (token === fetchToken) tip.textContent = "随机预览取不到：" + e.message;
+                }
+            };
+
+            const update = () => {
+                const val = String(itemW.value || "");
+                const catVal = String(catW?.value || "");
+                const randomMode = val.includes("(随机)") || catVal.includes("随机");
+                if (!isValidStyle(val)) {
+                    if (randomMode) {
+                        fetchRandom();
+                        return;
+                    }
+                    img.style.display = "none";
+                    tip.style.display = "grid";
+                    tip.textContent = "从下拉里选一个具体风格，这里显示预览图";
+                    cap.textContent = "";
+                    img.removeAttribute("src");
+                    return;
+                }
+                showImage(val);
+            };
+
+
+
+            // ── 执行完成后显示「本次实际选中」的条目（官方 executed 事件）──
+            // 后端返回 {ui:{selector_key,selector_desc}}，前端据此覆盖预览。
+            // 这样预览永远等于实际输出，不受 seed 被 randomize 改写的影响。
+            node.__selOnExecuted = (e) => {
+                const d = e?.detail;
+                if (!d) return;
+                const nid = d.node ?? d.display_node;
+                if (nid !== undefined && String(nid) !== String(node.id)) return;
+                const out = d.output || d;
+                const arr = out.selector_desc || out["selector_desc"];
+                const desc = Array.isArray(arr) ? arr[0] : arr;
+                if (!desc || typeof desc !== "string") return;
+                showImage(desc);
+            };
+            api.addEventListener("executed", node.__selOnExecuted);
 
             node.addDOMWidget("style_preview", "image", box, {
                 serialize: false, hideOnZoom: false,
@@ -93,11 +146,25 @@ app.registerExtension({
                     update();
                 };
             }
+            for (const name of ["seed", "random_filter"]) {
+                const w = findWidget(node, name);
+                if (!w) continue;
+                const orig = w.callback;
+                w.callback = function () {
+                    orig?.apply(this, arguments);
+                    update();
+                };
+            }
             const configured = node.onConfigure;
             node.onConfigure = function () {
                 const r = configured?.apply(this, arguments);
                 update();
                 return r;
+            };
+            const removed = node.onRemoved;
+            node.onRemoved = function () {
+                api.removeEventListener("executed", node.__selOnExecuted);
+                return removed?.apply(this, arguments);
             };
             requestAnimationFrame(() => requestAnimationFrame(update));
             return result;

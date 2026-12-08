@@ -122,6 +122,8 @@ class MySkeletonGallerySelect:
                     "tooltip": "留空用默认 G 盘骨架库；填其它路径可临时切换。",
                 }),
             },
+            # 用来隔离画布上多个骨架节点的随机预览广播
+            "hidden": {"unique_id": "UNIQUE_ID"},
         }
 
     RETURN_TYPES = ("IMAGE", "STRING", "STRING")
@@ -130,7 +132,7 @@ class MySkeletonGallerySelect:
 
     @classmethod
     def IS_CHANGED(cls, skeleton_group, skeleton_category=ALL_CATEGORIES,
-                   skeleton_id="", seed=0, library_root=""):
+                   skeleton_id="", seed=0, library_root="", unique_id=None):
         sid = _parse_id(skeleton_id)
         if sid != RANDOM_CHOICE:
             return f"fixed:{sid}|{library_root}"
@@ -138,7 +140,7 @@ class MySkeletonGallerySelect:
 
     @classmethod
     def VALIDATE_INPUTS(cls, skeleton_group="", skeleton_category=ALL_CATEGORIES,
-                        skeleton_id="", seed=0, library_root=""):
+                        skeleton_id="", seed=0, library_root="", unique_id=None):
         if library_root:
             data.set_root(library_root)
         if not data.exists():
@@ -148,14 +150,27 @@ class MySkeletonGallerySelect:
             return f"骨架库里还没有骨架图：{data.root()}（四个体系目录都是空的）"
         return True
 
+    @staticmethod
+    def _notify_selected(chosen, unique_id=None):
+        """（已停用）原用于把抽中的骨架广播给前端。
+
+        实测：ComfyUI 新版前端对后端 send_sync 的自定义事件会报
+        "Unknown message type mycomfyuitools.selected" 并直接丢弃，
+        api.addEventListener 收不到。因此随机预览改由前端主动请求
+        /mycomfyuitools/skeleton/random 接口实现，这里不再发送，避免日志刷噪音。
+        方法保留（签名不变），以防将来要恢复事件通道。
+        """
+        return
+
     def select_skeleton(self, skeleton_group, skeleton_category=ALL_CATEGORIES,
-                        skeleton_id="", seed=0, library_root=""):
+                        skeleton_id="", seed=0, library_root="", unique_id=None):
         if library_root:
             data.set_root(library_root)
 
         sid = _parse_id(skeleton_id)
         if sid != RANDOM_CHOICE and sid in data.index():
-            return (data.load_image(sid), sid, data.description(sid))
+            return {"ui": {"skeleton_id": [sid]},
+                    "result": (data.load_image(sid), sid, data.description(sid))}
 
         rng = random.Random(int(seed) & 0xFFFFFFFF)
 
@@ -185,7 +200,11 @@ class MySkeletonGallerySelect:
             raise ValueError(f"骨架库里没有可用的骨架图：{data.root()}")
 
         chosen = rng.choice(pool)
-        return (data.load_image(chosen), chosen, data.description(chosen))
+        # 把真正抽中的 id 通过 ui 回传前端（官方 executed 事件通道）。
+        # 前端据此把预览换成"本次实际抽中"的那张——不受 seed 是否被
+        # control_after_generate 改动的影响，永远和输出一致。
+        return {"ui": {"skeleton_id": [chosen]},
+                "result": (data.load_image(chosen), chosen, data.description(chosen))}
 
 
 NODE_CLASS_MAPPINGS = {"MySkeletonGallerySelect": MySkeletonGallerySelect}

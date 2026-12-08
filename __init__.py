@@ -593,10 +593,236 @@ def _register_style_thumb_routes():
         return web.FileResponse(target, headers={"Cache-Control": "private, max-age=3600"})
 
 
+def _register_selector_thumb_routes():
+    """选择器悬浮示例图接口（v2.20，给下拉菜单的悬浮预览用）。
+
+    GET /mycomfyuitools/selector/thumb?json=clothing&desc=<条目描述>
+    → 按对应 JSON 条目的 `缩略图` 字段返回图片；404 表示该条目没有配图。
+    图片目录按 json 名限定，描述只作查表键，不接受任何路径参数，避免穿越。
+    """
+    try:
+        import json as _json
+        from pathlib import Path
+
+        from aiohttp import web
+        from server import PromptServer
+    except Exception as e:
+        print(f"[ComfyUI_MyComfyuiTools] 悬浮示例图接口未启用（依赖缺失）: {e}")
+        return
+
+    server = getattr(PromptServer, "instance", None)
+    if server is None:
+        print("[ComfyUI_MyComfyuiTools] 悬浮示例图接口未启用（PromptServer 未就绪）")
+        return
+
+    routes = server.routes
+    ROOT = Path(__file__).resolve().parent
+    # 白名单：json 名 → 该库配图所在目录。新增类目配图时在这里加一行即可。
+    THUMB_DIRS = {
+        "clothing": ROOT / "thumbs" / "outfits",
+        "styles": ROOT.parent / "clio-style-node" / "gallery" / "krea2" / "thumbs",
+        "shoes": ROOT / "thumbs" / "shoes",
+    }
+    _caches = {name: {"sig": None, "map": {}} for name in THUMB_DIRS}
+
+    def _desc_to_file(name):
+        src = ROOT / "json" / (name + ".json")
+        try:
+            sig = src.stat().st_mtime_ns
+        except OSError:
+            return {}
+        cache = _caches[name]
+        if cache["sig"] != sig:
+            try:
+                data = _json.loads(src.read_text(encoding="utf-8"))
+                cache["map"] = {
+                    v["描述"]: v["缩略图"]
+                    for v in data.values()
+                    if isinstance(v, dict) and v.get("缩略图")
+                }
+                # 有序清单（JSON 原顺序 + 首位分类），给图库面板分组用
+                cache["list"] = [
+                    (v["描述"], v["缩略图"], (v.get("分类") or [""])[0])
+                    for v in data.values()
+                    if isinstance(v, dict) and v.get("缩略图")
+                ]
+                cache["sig"] = sig
+            except Exception as e:
+                print(f"[ComfyUI_MyComfyuiTools] 读取 {name}.json 失败: {e}")
+                return {}
+        return cache["map"]
+
+    @routes.get("/mycomfyuitools/selector/thumbs")
+    async def selector_thumbs(request):
+        """列出该库所有带配图的条目，供前端图库面板使用（按库内原顺序，带首位分类）。"""
+        name = request.query.get("json", "")
+        if name not in THUMB_DIRS:
+            raise web.HTTPNotFound()
+        _desc_to_file(name)
+        rows = _caches[name].get("list") or []
+        items = [{"desc": d, "thumb": fn, "cat": cat} for d, fn, cat in rows]
+        return web.json_response({"ok": True, "count": len(items), "items": items})
+
+    @routes.get("/mycomfyuitools/selector/thumb")
+    async def selector_thumb(request):
+        name = request.query.get("json", "")
+        desc = request.query.get("desc", "")
+        if name not in THUMB_DIRS:
+            raise web.HTTPNotFound()
+        fn = _desc_to_file(name).get(desc)
+        if not fn:
+            raise web.HTTPNotFound()
+        # 安全：只接受纯文件名和已知图片后缀
+        if Path(fn).name != fn or not fn.lower().endswith((".jpg", ".jpeg", ".png", ".webp")):
+            raise web.HTTPNotFound()
+        target = THUMB_DIRS[name] / fn
+        if not target.is_file():
+            raise web.HTTPNotFound()
+        return web.FileResponse(target, headers={"Cache-Control": "private, max-age=3600"})
+
+
+def _register_skeleton_random_routes():
+    """骨架随机预览接口（v2.21 补，不依赖 WebSocket 时序）。
+
+    GET /mycomfyuitools/skeleton/random?group=&category=&seed=&root=
+    → 用与 MySkeletonGallerySelect.select_skeleton **完全相同**的随机算法，
+      算出这一轮会抽中哪张骨架，返回 {id, label, category}。
+      前端在随机模式下主动拉取，保证预览和实际出图一致
+      （random.Random(seed) 即使 seed=0 也是确定性的）。
+    """
+    try:
+        import random as _random
+
+        from aiohttp import web
+        from server import PromptServer
+
+        from . import skeleton_gallery as _sg
+        from . import skeleton_gallery_data as _sd
+    except Exception as e:
+        print(f"[ComfyUI_MyComfyuiTools] 骨架随机预览接口未启用: {e}")
+        return
+
+    server = getattr(PromptServer, "instance", None)
+    if server is None:
+        print("[ComfyUI_MyComfyuiTools] 骨架随机预览接口未启用（PromptServer 未就绪）")
+        return
+
+    @server.routes.get("/mycomfyuitools/skeleton/random")
+    async def skeleton_random(request):
+        group = request.query.get("group", "")
+        category = request.query.get("category", "")
+        root = request.query.get("root", "")
+        try:
+            seed = int(request.query.get("seed", "0")) & 0xFFFFFFFF
+        except (TypeError, ValueError):
+            seed = 0
+        try:
+            if root:
+                _sd.set_root(root)
+            # 与 select_skeleton 的随机分支逐行一致
+            rng = _random.Random(seed)
+            system = _sg._group_to_system(group)
+            cat = _sg._category_to_name(category)
+            if not system:
+                if cat:
+                    pool = _sd.ids_in_category("", cat)
+                    if not pool:
+                        pool = _sd.ids_in_system()
+                else:
+                    systems = _sd.systems()
+                    if not systems:
+                        raise ValueError("骨架库里没有可用的体系")
+                    pool = _sd.ids_in_system(rng.choice(systems))
+            else:
+                pool = _sd.ids_in_category(system, cat) if cat else _sd.ids_in_system(system)
+                if not pool:
+                    pool = _sd.ids_in_system(system)
+            if not pool:
+                raise ValueError("骨架库里没有可用的骨架图")
+            chosen = rng.choice(pool)
+            system_name = _sd.split_id(chosen)[0]
+            return web.json_response({
+                "ok": True, "id": chosen,
+                # index() 的值是 (system, name, stem) 元组，不是 dict；
+                # label/category_of 是数据层现成的取法，别自己拆
+                "label": _sd.label(chosen),
+                "category": _sd.category_of(chosen),
+                "system": system_name,
+            })
+        except Exception as e:
+            return web.json_response({"ok": False, "error": str(e)})
+
+
+def _register_selector_random_routes():
+    """分类选择器的随机预览接口（v2.21，替代失效的 WebSocket 事件）。
+
+    GET /mycomfyuitools/selector/random?json=clothing&category_select=&item_select=&seed=&random_filter=
+    → 直接调用该选择器自己的 process_text（Key 模式），拿到这一轮会选中的条目 key，
+      再转成描述返回。复用现成逻辑，不另写一套抽取，避免与节点行为漂移。
+      前提：随机已改为确定性（seed=0 也用 Random(0)），见 selector_nodes 的改动。
+    """
+    try:
+        from aiohttp import web
+        from server import PromptServer
+
+        from . import selector_nodes as sn
+    except Exception as e:
+        print(f"[ComfyUI_MyComfyuiTools] 选择器随机预览接口未启用: {e}")
+        return
+
+    server = getattr(PromptServer, "instance", None)
+    if server is None:
+        print("[ComfyUI_MyComfyuiTools] 选择器随机预览接口未启用（PromptServer 未就绪）")
+        return
+
+    def _find_cls(name):
+        want = f"json/{name}.json"
+        for obj in vars(sn).values():
+            if isinstance(obj, type) and issubclass(obj, sn.BaseCategorizedJsonSelector) \
+                    and getattr(obj, "TARGET_JSON_FILE", "") == want:
+                return obj
+        return None
+
+    @server.routes.get("/mycomfyuitools/selector/random")
+    async def selector_random(request):
+        name = request.query.get("json", "")
+        cat = request.query.get("category_select", "")
+        item = request.query.get("item_select", "")
+        filt = request.query.get("random_filter", "")
+        try:
+            seed = int(request.query.get("seed", "0")) & 0xFFFFFFFF
+        except (TypeError, ValueError):
+            seed = 0
+        cls = _find_cls(name)
+        if cls is None:
+            return web.json_response({"ok": False, "error": f"未知选择器：{name}"})
+        try:
+            node = cls()
+            # Key 模式 + 空 prefix → 返回选中条目的 key。
+            # 注意 process_text 末尾会调 check_and_add_comma，key 尾部可能带 ", "
+            # （服装的 key 本身就是含逗号的英文描述，只能去掉"末尾"的逗号/空格）
+            out = node.process_text("", cat, item, "Key", filt, "", seed)
+            key = str(out[0]) if out else ""
+            key = key.strip().rstrip(",").strip()
+            data = node.get_json_data(node._json_file_path()) or {}
+            desc = ""
+            if isinstance(data.get(key), dict):
+                desc = data[key].get("描述", "")
+            return web.json_response({
+                "ok": True, "key": key, "desc": desc,
+                "has_thumb": bool(desc),
+            })
+        except Exception as e:
+            return web.json_response({"ok": False, "error": str(e)})
+
+
 _register_refresh_route()
 _register_image_loader_routes()
 _register_skeleton_routes()
 _register_textfile_routes()
 _register_style_thumb_routes()
+_register_selector_thumb_routes()
+_register_skeleton_random_routes()
+_register_selector_random_routes()
 
 __all__ = ['NODE_CLASS_MAPPINGS', 'NODE_DISPLAY_NAME_MAPPINGS', 'WEB_DIRECTORY']

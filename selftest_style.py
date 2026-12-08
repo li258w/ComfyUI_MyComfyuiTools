@@ -47,9 +47,11 @@ DESC2KEY = {v["描述"]: k for k, v in DATA.items()}
 DESC2TAGS = {v["描述"]: v["分类"] for v in DATA.values()}
 
 GROUPS = {
-    # v2.19：并入 CLIO 风格库后，「画面类型」新增 4 类（3D 渲染 / 漫画 / 动画卡通 / 平面设计）
+    # v2.19 并入 CLIO 时新增 4 类；2026-12-04 CLIO 条目的 7 个一级分类统一加 -Clio 后缀，
+    # 原 4 个纯 CLIO 标签（3D渲染/漫画连环/动画卡通/平面设计）已被 -Clio 版本替换
     "画面类型": ["电影影像", "摄影写实", "绘画艺术", "插画动漫", "场景设定", "商业画册",
-                "3D渲染", "漫画连环", "动画卡通", "平面设计"],
+                "绘画艺术-Clio", "插画动漫-Clio", "摄影写实-Clio", "3D渲染-Clio",
+                "漫画连环-Clio", "动画卡通-Clio", "平面设计-Clio"],
     "风格取向": ["写实向", "复古", "未来科技", "暗黑哥特", "甜美梦幻", "优雅奢华"],
     "色调光影": ["高饱和", "低饱和柔光", "黑白高反差", "暖调", "冷调"],
     "地域文化": ["日系", "韩系", "港风", "东方美学"],
@@ -60,6 +62,14 @@ N_TAGS = len(ALL_TAGS)
 N_ITEMS = len(DATA)
 
 node = StyleSelector()
+
+def pt(*a, **kw):
+    """process_text 现在正常路径返回 {"ui":..., "result":(...)}；这里统一取 result 元组。"""
+    out = StyleSelector.process_text(node, *a, **kw)
+    if isinstance(out, dict):
+        return out.get("result", ("",))
+    return out
+
 spec = StyleSelector.INPUT_TYPES()
 req = spec["required"]
 
@@ -112,34 +122,34 @@ print("\n   多入口验证（王家卫挂在 4 个分类下）：")
 WONG_DESC = "王家卫电影风格，霓虹夜色、抽帧动态模糊、高饱和红绿蓝、潮湿孤独的九十年代香港氛围"
 WONG_KEY = "wong_kar_wai_style"
 for entry_cat in DESC2TAGS[WONG_DESC]:
-    out = node.process_text("", entry_cat, WONG_DESC, "Key", "", "", 0)
+    out = pt("", entry_cat, WONG_DESC, "Key", "", "", 0)
     ck("从「%s」进入选中王家卫" % entry_cat, clean(out[0]) == WONG_KEY, repr(out[0]))
 
 # ---------- 3. 具体条目 / 三种输出模式 ----------
 print("\n--- 输出模式 ---")
 INK_DESC = "照片级写实漫画水墨混合风，锐利墨线结构叠照片级写实渲染"
 
-out = node.process_text("", "绘画艺术", INK_DESC, "Key", "", "", 0)
+out = pt("", "绘画艺术", INK_DESC, "Key", "", "", 0)
 ck("Key 模式输出 key", clean(out[0]) == "photorealistic_comic_inkwash_hybrid", repr(out[0]))
 
-out = node.process_text("", "绘画艺术", INK_DESC, "提示词", "", "", 0)
+out = pt("", "绘画艺术", INK_DESC, "提示词", "", "", 0)
 ck("提示词模式输出英文", "comic-illustration" in out[0], out[0][:70])
 ck("提示词模式不含中文描述", "锐利墨线结构叠" not in out[0], out[0][:70])
 
-out = node.process_text("", "绘画艺术", INK_DESC, "描述+提示词", "", "", 0)
+out = pt("", "绘画艺术", INK_DESC, "描述+提示词", "", "", 0)
 ck("描述+提示词模式两者都有",
    "锐利墨线结构叠" in out[0] and "comic-illustration" in out[0], out[0][:80])
 
 # ---------- 4. 无 / 随机 / 自定义 ----------
 print("\n--- 无 / 随机 / 自定义 ---")
-out = node.process_text("前置测试", "无 (None)", "[隐藏]", "Key", "", "", 0)
+out = pt("前置测试", "无 (None)", "[隐藏]", "Key", "", "", 0)
 ck("无 → 只输出前置文本", out[0] == "前置测试, ", repr(out[0]))
 
-out = node.process_text("", "自定义 (Custom)", "[隐藏]", "Key", "", "手写的风格文本", 0)
+out = pt("", "自定义 (Custom)", "[隐藏]", "Key", "", "手写的风格文本", 0)
 ck("自定义 → 透传文本", "手写的风格文本" in out[0], repr(out[0]))
 
-a = node.process_text("", "随机 (Random)", "[隐藏]", "Key", "", "", 123)[0]
-b = node.process_text("", "随机 (Random)", "[隐藏]", "Key", "", "", 123)[0]
+a = pt("", "随机 (Random)", "[隐藏]", "Key", "", "", 123)[0]
+b = pt("", "随机 (Random)", "[隐藏]", "Key", "", "", 123)[0]
 ck("全库随机同 seed 稳定", a == b, (a, b))
 ck("全库随机结果在库内", clean(a) in DATA, repr(a))
 
@@ -149,39 +159,39 @@ for cat in ["商业画册", "港风", "黑白高反差"]:
     expect = {DESC2KEY[d] for d in cat_map[cat]}
     ok = True
     for s in range(1, 12):
-        o = clean(node.process_text("", cat, "*全部* (随机)", "Key", "", "", s)[0])
+        o = clean(pt("", cat, "*全部* (随机)", "Key", "", "", s)[0])
         if o not in expect:
             ok = False
             print("  「%s」越界: %r" % (cat, o))
     ck("「%s」分类内随机只落本类（%d 条）" % (cat, len(expect)), ok)
 
-a = node.process_text("", "商业画册", "*全部* (随机)", "Key", "", "", 99)[0]
-b = node.process_text("", "商业画册", "*全部* (随机)", "Key", "", "", 99)[0]
+a = pt("", "商业画册", "*全部* (随机)", "Key", "", "", 99)[0]
+b = pt("", "商业画册", "*全部* (随机)", "Key", "", "", 99)[0]
 ck("分类内随机同 seed 稳定", a == b, (a, b))
 
 # ---------- 6. 旧工作流兼容（核心） ----------
 print("\n--- 旧工作流兼容（6 项参数错位还原）---")
-out = node.process_text("", WONG_DESC, "Key", "", "", 0)
+out = pt("", WONG_DESC, "Key", "", "", 0)
 ck("旧格式·Key 模式还原", clean(out[0]) == WONG_KEY, repr(out[0]))
 
-out = node.process_text("", INK_DESC, "提示词", "", "", 0)
+out = pt("", INK_DESC, "提示词", "", "", 0)
 ck("旧格式·提示词模式还原", "comic-illustration" in out[0], out[0][:70])
 
-out = node.process_text("前缀", WONG_DESC, "Key", "", "", 0)
+out = pt("前缀", WONG_DESC, "Key", "", "", 0)
 ck("旧格式·保留前置文本", out[0].startswith("前缀"), repr(out[0][:20]))
 
-out = node.process_text("旧前缀", "无 (None)", "[隐藏]", "Key", "", "", 0)
+out = pt("旧前缀", "无 (None)", "[隐藏]", "Key", "", "", 0)
 ck("旧格式·无 → 只输出前置", out[0] == "旧前缀, ", repr(out[0]))
 
 # ---------- 7. 兜底 ----------
 print("\n--- 兜底 ---")
-out = node.process_text("", "不存在的分类", "[隐藏]", "Key", "", "", 0)
+out = pt("", "不存在的分类", "[隐藏]", "Key", "", "", 0)
 ck("未知分类不崩溃", isinstance(out[0], str))
 
-out = node.process_text("", "电影影像", "已删除的风格描述", "Key", "", "", 0)
+out = pt("", "电影影像", "已删除的风格描述", "Key", "", "", 0)
 ck("分类内选了不存在的条目不崩溃", isinstance(out[0], str), repr(out[0]))
 
-out = node.process_text("", "电影影像", "[隐藏]", "Key", "", "", 0)
+out = pt("", "电影影像", "[隐藏]", "Key", "", "", 0)
 ck("item 为[隐藏]时取该分类首项", clean(out[0]) in DATA, repr(out[0]))
 
 # ---------- 8. 数据卫生（多标签） ----------

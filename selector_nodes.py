@@ -205,7 +205,10 @@ class BaseJsonSelector:
                     "control_after_generate": True
                 }),
             },
-            "optional": {}
+            "optional": {},
+            # 让 ComfyUI 注入节点 id：随机预览事件靠它区分是哪个节点选中的，
+            # 否则画布上多个同类节点会互相覆盖预览图。
+            "hidden": {"unique_id": "UNIQUE_ID"},
         }
 
     RETURN_TYPES = ("STRING",)
@@ -232,7 +235,7 @@ class BaseJsonSelector:
 
         return stripped_text
 
-    def process_text(self, prefix, style_select, output_mode, random_filter, custom_text, seed):
+    def process_text(self, prefix, style_select, output_mode, random_filter, custom_text, seed, unique_id=None):
         # 跳过分类标题行（以"--- "开头）
         if style_select.startswith("--- "):
             # 当作"无"处理
@@ -286,7 +289,9 @@ class BaseJsonSelector:
                     local_random = random.Random(seed)
                     selected_key = local_random.choice(candidates)
                 else:
-                    selected_key = random.choice(candidates)
+                    # seed=0 也用确定性随机：前端才能按同样算法预测"会抽中哪条"用于预览。
+                    # 「每次运行都换」交给 seed 的 control_after_generate=randomize 实现。
+                    selected_key = random.Random(0).choice(candidates)
             else:
                 print(f"[{self.NODE_NAME}] Warning: No items matched the filter keywords: {random_filter}")
                 final_output = self.check_and_add_comma(prefix)
@@ -323,6 +328,24 @@ class BaseJsonSelector:
                 else:
                     selected_content = selected_key # 最终的fallback，输出Key
         
+        # ---（已停用）原用 WebSocket 事件把选中条目通知前端做随机预览 ---
+        # 实测：ComfyUI 新版前端对 send_sync 的自定义事件报 "Unknown message type" 并丢弃，
+        # 所有前端监听都收不到。随机预览已改为前端主动请求
+        # /mycomfyuitools/selector/random（配合 seed=0 确定性随机），这里不再广播，避免日志噪音。
+        # if selected_key:
+        #     try:
+        #         from server import PromptServer
+        #         _srv = getattr(PromptServer, "instance", None)
+        #         if _srv is not None:
+        #             _srv.send_sync("mycomfyuitools.selected", {
+        #                 "json": self.TARGET_JSON_FILE,
+        #                 "key": selected_key,
+        #                 "desc": self._as_text(data.get(selected_key, {}).get("描述", "")),
+        #                 "node": str(unique_id) if unique_id is not None else "",
+        #             })
+        #     except Exception:
+        #         pass  # 通知失败不影响节点输出
+
         # --- 拼接输出 (保持不变) ---
         clean_prefix = prefix.strip()
         
@@ -334,6 +357,20 @@ class BaseJsonSelector:
             result = clean_prefix
 
         final_output = self.check_and_add_comma(result)
+
+        # 把本次真正选中的条目通过 ui 回传前端（官方 executed 事件通道），
+        # 前端据此显示"本次实际抽中"的预览图——这是唯一能保证与输出一致的途径。
+        # 其余提前 return 的分支（无/自定义/出错）没有 selected_key，保持原样返回 tuple。
+        if selected_key:
+            desc = ""
+            try:
+                row = data.get(selected_key)
+                if isinstance(row, dict):
+                    desc = self._as_text(row.get("描述", ""))
+            except Exception:
+                desc = ""
+            return {"ui": {"selector_key": [selected_key], "selector_desc": [desc]},
+                    "result": (final_output,)}
 
         return (final_output,)
 
@@ -434,7 +471,8 @@ class BaseCategorizedJsonSelector(BaseJsonSelector):
                         "control_after_generate": True
                     }),
                 },
-                "optional": {}
+                "optional": {},
+                "hidden": {"unique_id": "UNIQUE_ID"},
             }
 
         category_map = s._ensure_category_items_map()
@@ -455,10 +493,12 @@ class BaseCategorizedJsonSelector(BaseJsonSelector):
                     "control_after_generate": True
                 }),
             },
-            "optional": {}
+            "optional": {},
+            "hidden": {"unique_id": "UNIQUE_ID"},
         }
 
-    def process_text(self, prefix, category_select, item_select, output_mode, random_filter, custom_text, seed):
+    def process_text(self, prefix, category_select, item_select, output_mode, random_filter, custom_text, seed,
+                     unique_id=None):
         """
         重写process_text方法，处理分类和项目选择
         支持在特定分类内随机选择（当item_select为"*全部* (随机)"时）
@@ -503,7 +543,8 @@ class BaseCategorizedJsonSelector(BaseJsonSelector):
                         local_random = random.Random(seed)
                         style_select = local_random.choice(pool)
                     else:
-                        style_select = random.choice(pool)
+                        # 同上：确定性随机，便于前端预测预览
+                        style_select = random.Random(0).choice(pool)
                 else:
                     # 没有项目，当作"无"处理
                     style_select = "无 (None)"
@@ -512,7 +553,8 @@ class BaseCategorizedJsonSelector(BaseJsonSelector):
                 style_select = item_select
 
         # 调用基类的process_text方法
-        return super().process_text(prefix, style_select, output_mode, random_filter, custom_text, seed)
+        return super().process_text(prefix, style_select, output_mode, random_filter, custom_text, seed,
+                                     unique_id=unique_id)
 
 
 # --- 子类列表 (JSON Selector Nodes) ---
@@ -541,7 +583,7 @@ class StyleSelector(BaseCategorizedJsonSelector):
     _RESERVED_SELECT_VALUES = ("无 (None)", "随机 (Random)", "自定义 (Custom)")
 
     def process_text(self, prefix, category_select, item_select="[隐藏]",
-                     output_mode=OUT_MODE_KEY, random_filter="", custom_text="", seed=0):
+                     output_mode=OUT_MODE_KEY, random_filter="", custom_text="", seed=0, unique_id=None):
         category_map = self._ensure_category_items_map()
 
         # --- 旧版单级工作流兼容 ---
@@ -560,12 +602,12 @@ class StyleSelector(BaseCategorizedJsonSelector):
                   f"style={legacy_style!r}, mode={legacy_mode!r}")
             return BaseJsonSelector.process_text(
                 self, prefix, legacy_style, legacy_mode,
-                legacy_filter, legacy_custom, legacy_seed
+                legacy_filter, legacy_custom, legacy_seed, unique_id=unique_id
             )
 
         return super().process_text(
             prefix, category_select, item_select, output_mode,
-            random_filter, custom_text, seed
+            random_filter, custom_text, seed, unique_id=unique_id
         )
 
 # ... (其余的 Selector 节点保持不变) ...

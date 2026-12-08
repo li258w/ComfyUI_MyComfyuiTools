@@ -61,6 +61,8 @@ app.registerExtension({
             const groupWidget = findWidget(node, "skeleton_group");
             const catWidget = findWidget(node, "skeleton_category");
             const idWidget = findWidget(node, "skeleton_id");
+            const seedWidget = findWidget(node, "seed");
+            const rootWidget = findWidget(node, "library_root");
             if (!groupWidget || !idWidget) return result;
 
             let items = [];             // [{id, system, category, label}]
@@ -323,13 +325,75 @@ app.registerExtension({
             info.style.cssText = "position:absolute;left:0;right:0;bottom:0;padding:3px 6px;background:rgba(0,0,0,.6);font:11px sans-serif;color:#ddd;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;";
             previewBox.append(preview, info);
             let req = 0;
+
+            // 注意：新版 ComfyUI 前端对后端 send_sync 的自定义事件会报
+            // "Unknown message type" 并直接丢弃（api.addEventListener 收不到），
+            // 所以这里不用事件，随机预览一律走下面的 HTTP 接口主动拉。
+
+            // 显示某张骨架的预览（随机结果共用）
+            const showRandom = (id, label, cat, tag = "随机预览") => {
+                const it = items.find((x) => x.id === id);
+                const n = ++req;
+                info.textContent = `${label || (it && it.label) || id} · ${cat || (it && it.category) || ""}（${tag}）`;
+                preview.onload = () => { if (n === req) preview.style.display = "block"; };
+                preview.onerror = () => { if (n === req) preview.style.display = "none"; };
+                preview.src = previewUrl(id);
+                updateButton();
+            };
+
+            // ── 执行完成后显示「本次实际抽中」的骨架（官方 executed 事件）──
+            // 后端 select_skeleton 用 {ui:{skeleton_id:[...]}} 把真实结果回传。
+            // 这是唯一能保证"预览 == 实际输出"的通道：不受 seed 被 randomize 改写的影响。
+            node.__sgOnExecuted = (e) => {
+                const d = e?.detail;
+                if (!d) return;
+                const nid = d.node ?? d.display_node;
+                if (nid !== undefined && String(nid) !== String(node.id)) return;
+                const out = d.output || d;
+                const arr = out.skeleton_id || out["skeleton_id"];
+                const id = Array.isArray(arr) ? arr[0] : arr;
+                if (!id || typeof id !== "string") return;
+                // 只在随机模式（或当前确实是随机）时用真实结果覆盖，避免干扰手动选择
+                const cur = idFromValue(idWidget.value);
+                if (cur !== RANDOM && cur) return;
+                showRandom(id, "", "", "本次实际");
+            };
+            api.addEventListener("executed", node.__sgOnExecuted);
+
+            // 主动问后端「按当前 体系/分类/seed 会抽中哪张」——走 HTTP，不依赖 WebSocket 时序
+            let fetchToken = 0;
+            const fetchRandom = async () => {
+                const token = ++fetchToken;
+                const g = String(groupWidget?.value || "");
+                const c = String(catWidget?.value || "");
+                const sd = String(seedWidget?.value ?? 0);
+                const root = String(rootWidget?.value || "");
+                try {
+                    const q = `group=${encodeURIComponent(g)}&category=${encodeURIComponent(c)}` +
+                              `&seed=${encodeURIComponent(sd)}&root=${encodeURIComponent(root)}`;
+                    const res = await fetch(api.apiURL(`/mycomfyuitools/skeleton/random?${q}`));
+                    const d = await res.json();
+                    if (token !== fetchToken) return;   // 期间又改过参数，丢弃旧结果
+                    if (!d.ok) {
+                        info.textContent = "随机预览取不到：" + (d.error || "未知错误");
+                        return;
+                    }
+                    showRandom(d.id, d.label, d.category);
+                } catch (e) {
+                    if (token === fetchToken) info.textContent = "随机预览取不到：" + e.message;
+                }
+            };
+
             const updatePreview = () => {
                 const id = idFromValue(idWidget.value);
+                // 随机模式：向后端问「按当前 体系/分类/seed 会抽中哪张」
+                if (id === RANDOM || !id) {
+                    fetchRandom();
+                    return;
+                }
                 const it = items.find((x) => x.id === id);
-                info.textContent = it ? `${it.label || id} · ${it.category || ""}`
-                                      : (id === RANDOM ? "随机（运行时按 体系→分类→seed 抽取）" : id);
+                info.textContent = it ? `${it.label || id} · ${it.category || ""}` : id;
                 updateButton();
-                if (id === RANDOM || !id) { preview.removeAttribute("src"); return; }
                 const n = ++req;
                 preview.onload = () => { if (n === req) preview.style.display = "block"; };
                 preview.onerror = () => { if (n === req) preview.style.display = "none"; };
@@ -358,14 +422,28 @@ app.registerExtension({
             };
             const removed = node.onRemoved;
             node.onRemoved = function () {
+                api.removeEventListener("executed", node.__sgOnExecuted);
                 panel.remove();
                 tip.remove();
                 removed?.apply(this, arguments);
             };
 
+            // seed / 体系 / 分类 变化都要重算随机预览（seed 决定抽哪张）
+            for (const w of [seedWidget, groupWidget, catWidget]) {
+                if (!w) continue;
+                const orig = w.callback;
+                w.callback = function () {
+                    orig?.apply(this, arguments);
+                    if (idFromValue(idWidget.value) === RANDOM) {
+                        updatePreview();
+                    }
+                };
+            }
+
             node.setSize([400, 540]);
             updateButton();
-            load(false);
+            // 图库列表加载完再刷新一次预览，让"随机"一开始就能出图
+            load(false).then(() => { updatePreview(); });
             return result;
         };
     },
