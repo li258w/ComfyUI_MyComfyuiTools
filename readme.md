@@ -42,7 +42,7 @@
 
 | 节点 | 数据文件 | 条目数 | 分类数 |
 | --- | --- | ---: | ---: |
-| **Clothing Selector** | `json/clothing.json` | 812 | 30 |
+| **Clothing Selector** | `json/clothing.json` | 829 | 30 |
 | **Pose Selector** | `json/pose.json` | 319 | 9 |
 | **Background Selector** | `json/background.json` | 425 | 9 |
 | **Composition Selector** | `json/composition.json` | 94 | 10 |
@@ -52,7 +52,7 @@
 | **Style Selector** | `json/styles.json` | 440 | 29 |
 
 > 📌 **穿搭示例图（2026-12-05 起，已全量）**：节点下部显示所选条目的配图；节点上还有「选图」按钮，
-> 点开是图库面板——左侧带图条目列表、右侧大图，点一下即可选中。**812 条全部配图**（存于 `thumbs/outfits/`，
+> 点开是图库面板——左侧带图条目列表、右侧大图，点一下即可选中。**829 条全部配图**（存于 `thumbs/outfits/`，
 > 共约 15 MB；磁盘实有 750 张，其中 42 张为历史编号未引用）。出图规则按类目区分：`全身组合` / `套装（有鞋）` 用模特全身照，其余（上装 / 下装 /
 > 连衣裙 / 内衣 / 泳装 / 儿童款）一律是**不含人物的纯衣物商品图**（隐形人台、平铺或衣架悬挂）。
 > 鞋库另有 26/99 条带缩略图（图在 `thumbs/shoes/`），其余鞋款暂无配图。
