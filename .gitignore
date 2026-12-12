@@ -31,6 +31,15 @@ states/
 *.webp
 *_b64.txt
 
+# 入库工具的临时目录 / 预览队列 / 回收站（不入库）
+_tmp_add_item/
+
+# JSON 自动备份（只保留最近 5 个，属本地回滚用，不推远端）
+json/*.bak-*
+
+# 已废弃的特征提取半成品（覆盖率太低，已被 _thumbhash.json 取代）
+json/_features.json
+
 # 架构分析产物（552KB HTML + JSON），按需重新生成
 comfyui-selector-architecture.html
 comfyui-selector-architecture.json
