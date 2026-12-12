@@ -897,7 +897,8 @@
       "套装（有鞋）"
     ],
     "缩略图": "100_pink_crop_top_white_midriff_band_pink_shorts_glossy_tan_.jpg"
-  },  "pink dress, orange sash, gold heels, floral headpiece": {
+  },
+  "pink dress, orange sash, gold heels, floral headpiece": {
     "描述": "粉色连衣裙，橙色腰带，金色高跟鞋，花卉头饰",
     "提示词": "粉色连衣裙以亮橙色宽腰带点睛，搭配金色高跟鞋与鲜花头冠，色彩明快，适合花园婚礼或春日庆典",
     "分类": [
@@ -4327,7 +4328,7 @@
       "皮革材质"
     ],
     "缩略图": "460_black_cropped_cami_top_under_oversized_leather_jacket_bl.jpg"
-  },
+  },
   "navy fur-collar hooded puffer jacket, beige plaid scarf, white fingerless knit gloves, dark grey leggings, white slouchy leg warmers, fur-cuff snow boots, tan leather tote bag": {
     "描述": "藏青色毛领连帽羽绒服，米色黑格纹围巾，白色针织无指手套，深灰色紧身打底裤，白色堆堆袜，毛绒翻边雪地靴，棕色皮质单肩托特包",
     "提示词": "上身藏青色连帽羽绒服，领口一圈蓬松奶白色大毛领，门襟拉链配斜插贴袋，面料饱满挺括，内搭浅色打底衣露出下摆边缘；颈间厚实缠绕米色黑格纹围巾，英伦格纹垂坠保暖；双手戴白色针织无指手套，罗纹织物质感柔软；下身穿深灰色紧身打底裤贴合腿部线条，脚踝叠穿白色针织堆堆袜，层层堆叠露出毛绒袜口；脚踩麂皮雪地靴，圆头厚底配白色毛绒翻边，温暖又可爱；肩背棕色皮质单肩托特包，容量饱满，整体是保暖舒适的冬日街头穿搭",
@@ -6970,5 +6971,714 @@
       "运动风"
     ],
     "缩略图": "638_black_lime_pink_athletic_set.jpg"
+  },
+  "striped crop top, striped shorts, knee-high socks, platform sneakers": {
+    "描述": "黑白条纹针织露肩上衣，黑白条纹短裤，白膝高袜，米色厚底板鞋",
+    "提示词": "黑白横条纹针织露肩上衣敞开肩线，袖口挽起，束腰短裤，白色膝高袜套到小腿，米色厚底板鞋，白色圆点耳饰，黑色亮片包，松弛休闲氛围。",
+    "分类": [
+      "套装（有鞋）",
+      "休闲风格",
+      "甜美风"
+    ],
+    "缩略图": "682_striped_crop_top_striped_shorts_knee_high_socks_platform_sne.jpg"
+  },
+  "leather jacket, crop top, pleated miniskirt, knee-high boots": {
+    "描述": "黑色皮革夹克、白色露脐上衣、黑色百褶迷你裙、黑色厚底长筒靴",
+    "提示词": "黑色皮革夹克敞开，内搭白色露脐上衣，黑色百褶迷你裙，黑色丝袜配白色袜口，黑色过膝厚底靴，细链点缀，硬朗酷感。",
+    "分类": [
+      "套装（有鞋）",
+      "哥特风格",
+      "皮革材质"
+    ],
+    "缩略图": "683_leather_jacket_crop_top_pleated_miniskirt_knee_high_boots.jpg"
+  },
+  "off-shoulder long-sleeve top, studded mini shorts, platform boots": {
+    "描述": "米色露肩长袖上衣、黑色铆钉短裤、黑色厚底高筒靴",
+    "提示词": "黑色棒球帽配米色露肩长袖上衣，袖口挽起、塞进黑色铆钉短裤，白袜露于黑色厚底高筒靴，银十字架项链。",
+    "分类": [
+      "套装（有鞋）",
+      "街头风",
+      "哥特风格"
+    ],
+    "缩略图": "684_off_shoulder_long_sleeve_top_studded_mini_shorts_platform_boots.jpg"
+  },
+  "black cropped top, black open cardigan, leopard mini skirt, thigh-high platform boots": {
+    "描述": "黑色短款印花T恤、黑色宽松开衫、豹纹迷你裙、黑色高筒厚底靴",
+    "提示词": "黑色宽松开衫敞开披在肩上，内搭黑色短款印花T恤，豹纹迷你裙，黑色高筒厚底靴，白色圆点帽，手持斑点小狗玩偶，街头潮流氛围。",
+    "分类": [
+      "套装（有鞋）",
+      "街头风",
+      "哥特风格"
+    ],
+    "缩略图": "685_black_cropped_top_black_open_cardigan_leopard_mini_skirt_thigh_high_platform_boots.jpg"
+  },
+  "white long-sleeve shirt, lettering shorts, platform boots, baseball cap": {
+    "描述": "黑色棒球帽、白色长袖棉衬衫、白色字母短裤、黑色皮革厚底高筒靴",
+    "提示词": "黑色棒球帽压低，白色长袖衬衫垂在身前、袖口露出手腕，腰间黑色字母腰带收束，白色短裤，金色吊坠挂在胸前，脚踩黑色厚底高筒靴，街头休闲氛围。",
+    "分类": [
+      "套装（有鞋）",
+      "街头风",
+      "休闲风格"
+    ],
+    "缩略图": "686_white_long_sleeve_shirt_lettering_shorts_platform_boots_baseball_cap.jpg"
+  },
+  "beanie, off-shoulder top, wide-leg pants, handbag, sneakers": {
+    "描述": "白色露肩上衣、阔腿长裤、针织帽、棕色皮包、粉白运动鞋",
+    "提示词": "米白针织帽、白色露肩长袖上衣与白色阔腿长裤通透垂坠，面料柔软，袖口宽松垂落，棕色皮革手提包配小熊挂饰，粉白厚底运动鞋。",
+    "分类": [
+      "套装（有鞋）",
+      "甜美风",
+      "休闲风格"
+    ],
+    "缩略图": "687_beanie_off_shoulder_top_wide_leg_pants_handbag_sneakers.jpg"
+  },
+  "gray hoodie, black shorts, fur boots": {
+    "描述": "浅灰宽松连帽卫衣、黑色链条腰短裤、白袜、灰色毛绒靴",
+    "提示词": "浅灰宽松连帽卫衣敞开前襟、帽子兜起，内搭浅色针织上衣，黑短裤搭白袜与灰色毛绒靴，黑框墨镜点缀，慵懒街头感。",
+    "分类": [
+      "套装（有鞋）",
+      "休闲风格",
+      "秋冬"
+    ],
+    "缩略图": "688_gray_hoodie_black_shorts_fur_boots.jpg"
+  },
+  "cream cardigan, plaid pleated mini skirt, white chunky sneakers": {
+    "描述": "奶白针织开衫、粉色格纹百褶迷你裙、白色厚底运动鞋、白色长筒袜",
+    "提示词": "奶白针织开衫敞开，内搭白色上衣，搭粉色格纹百褶迷你裙，脚穿白色长筒袜与厚底白色运动鞋，柔和甜美学院氛围。",
+    "分类": [
+      "套装（有鞋）",
+      "学院风",
+      "甜美风"
+    ],
+    "缩略图": "689_cream_cardigan_plaid_pleated_mini_skirt_white_chunky_sneakers.jpg"
+  },
+  "off-shoulder top, pleated mini skirt, knee-high socks, chunky platform shoes": {
+    "描述": "黑色露肩针织修身上衣、百褶迷你裙、膝高袜、厚底扣带鞋",
+    "提示词": "露肩修身长袖上衣搭配百褶迷你裙与腰带，膝高袜垂落堆叠，厚底扣带鞋与手提包，暗调哥特氛围",
+    "分类": [
+      "套装（有鞋）",
+      "哥特风格",
+      "街头风"
+    ],
+    "缩略图": "690_off_shoulder_top_pleated_mini_skirt_knee_high_socks_chunky_platform_shoes.jpg"
+  },
+  "black blazer, plaid pleated skirt, knee-high socks, chunky heels": {
+    "描述": "黑色西装外套、白衬衫、格纹百褶半裙、黑色长筒袜、黑色厚底鞋",
+    "提示词": "黑色西装外套敞开，内搭白衬衫与灰格领带，黑白格百褶半裙、黑色长筒袜与厚底鞋，手持黑色手袋，呢绒质感克制冷感。",
+    "分类": [
+      "套装（有鞋）",
+      "学院风",
+      "哥特风格"
+    ],
+    "缩略图": "691_black_blazer_plaid_pleated_skirt_knee_high_socks_chunky_heels.jpg"
+  },
+  "white knit sweater, pleated mini skirt, knee-high socks, platform boots": {
+    "描述": "白色针织毛衣、白色百褶迷你裙、白色长筒袜、奶白厚底毛绒靴",
+    "提示词": "奶白色宽松针织毛衣塞进百褶迷你裙腰，袖口自然垂落，搭配白色长筒袜与奶白厚底毛绒靴，发间黑色发夹点缀，整体甜美柔和。",
+    "分类": [
+      "套装（有鞋）",
+      "甜美风",
+      "秋冬"
+    ],
+    "缩略图": "692_white_knit_sweater_pleated_mini_skirt_knee_high_socks_platform_boots.jpg"
+  },
+  "black long cardigan, black crop top, gray pleated mini skirt, black chunky boots": {
+    "描述": "黑色针织长款开衫、黑色短款上衣、灰色百褶短裙、黑色厚底高筒靴",
+    "提示词": "黑色长款外套敞开披在肩上，黑色短款上衣露腰，灰色百褶短裙配方扣腰带，黑色厚底高筒靴堆叠，暗色沉稳。",
+    "分类": [
+      "套装（有鞋）",
+      "哥特风格",
+      "秋冬"
+    ],
+    "缩略图": "693_black_long_cardigan_black_crop_top_gray_pleated_mini_skirt_black_chunky_boots.jpg"
+  },
+  "crop top, cargo pants, sneakers, shoulder bag": {
+    "描述": "浅蓝长袖短款上衣、白色宽松工装裤、白色厚底运动鞋",
+    "提示词": "浅蓝长袖短款上衣露出腰线，搭配白色宽松工装裤与白色厚底运动鞋，白色单肩包斜挎肩颈，裤腿宽松堆叠在鞋面，休闲随性氛围。",
+    "分类": [
+      "套装（有鞋）",
+      "休闲风格",
+      "街头风"
+    ],
+    "缩略图": "694_crop_top_cargo_pants_sneakers_shoulder_bag.jpg"
+  },
+  "leopard bucket hat, off-shoulder graphic tee, white shorts, fur boots, camouflage bag": {
+    "描述": "白色露肩印花上衣、白色短裤、豹纹帽、毛绒靴、迷彩包",
+    "提示词": "白色露肩印花薄棉上衣宽松垂坠不塞进短裤，白色短裤露腿，豹纹帽配灰耳罩，迷彩包随手，毛绒厚底靴，街头慵懒",
+    "分类": [
+      "套装（有鞋）",
+      "街头风",
+      "休闲风格"
+    ],
+    "缩略图": "695_leopard_bucket_hat_off_shoulder_graphic_tee_white_shorts_fur_boots_camouflage_bag.jpg"
+  },
+  "white crop top, gray sweatpants, gray cardigan, white sneakers": {
+    "描述": "浅灰宽松直筒运动裤、白色短款上衣、浅灰长袖开衫、白色厚底板鞋",
+    "提示词": "浅灰宽松直筒运动裤、白色短款上衣露脐、浅灰长袖开衫敞开、白色厚底板鞋，黑色背包挎肩，面料柔软，松弛休闲。",
+    "分类": [
+      "套装（有鞋）",
+      "休闲风格",
+      "运动风"
+    ],
+    "缩略图": "696_white_crop_top_gray_sweatpants_gray_cardigan_white_sneakers.jpg"
+  },
+  "black hoodie, white pleated skirt, white socks, white sneakers, white headphones": {
+    "描述": "黑色连帽卫衣、白色百褶短裙、白色长袜、白色厚底运动鞋",
+    "提示词": "黑色连帽卫衣、白色百褶短裙，白袜堆叠在脚踝，白色厚底运动鞋与耳机，柔软简约街头氛围。",
+    "分类": [
+      "套装（有鞋）",
+      "街头风",
+      "休闲风格"
+    ],
+    "缩略图": "697_black_hoodie_white_pleated_skirt_white_socks_white_sneakers_white_headphones.jpg"
+  },
+  "white crop top, cargo pants, white sneakers": {
+    "描述": "白色长袖短款上衣，深灰宽松工装裤，白色厚底运动鞋",
+    "提示词": "白色棉质长袖短款上衣露出腰腹，搭配深灰宽松工装裤与白色厚底运动鞋，肩上细黑单肩带，整体街头休闲氛围。",
+    "分类": [
+      "套装（有鞋）",
+      "街头风",
+      "休闲风格"
+    ],
+    "缩略图": "698_white_crop_top_cargo_pants_white_sneakers.jpg"
+  },
+  "pink cardigan, white ruffled mini skirt, white platform sneakers": {
+    "描述": "粉色针织开衫、白色褶皱迷你裙、白色厚底平台鞋",
+    "提示词": "粉色针织开衫敞开搭配白色层叠褶皱迷你裙，白色膝高袜与厚底平台鞋，手提白色小包，甜美清新。",
+    "分类": [
+      "套装（有鞋）",
+      "甜美风"
+    ],
+    "缩略图": "699_pink_cardigan_white_ruffled_mini_skirt_white_platform_sneakers.jpg"
+  },
+  "white knit sweater, black shorts, white socks, white chunky sneakers": {
+    "描述": "白色条纹针织毛衣、黑色短裤、白色中筒袜、白色厚底运动鞋",
+    "提示词": "白色条纹针织毛衣宽松垂坠、黑色短裤、白色中筒袜堆叠、厚底运动鞋，面料柔软，清爽休闲氛围。",
+    "分类": [
+      "套装（有鞋）",
+      "街头风",
+      "休闲风格"
+    ],
+    "缩略图": "700_white_knit_sweater_black_shorts_white_socks_white_chunky_sneakers.jpg"
+  },
+  "black wool coat, grey skinny jeans, fur-cuff boots": {
+    "描述": "黑色羊毛大衣配灰色毛领毛袖，灰色紧身裤，黑色厚底靴",
+    "提示词": "黑色毛呢大衣配灰色毛领毛袖，灰色紧身裤裤腿塞进黑色厚底靴，手持黑色金扣手袋，面料厚实保暖，冷冽优雅。",
+    "分类": [
+      "套装（有鞋）",
+      "秋冬",
+      "皮革材质"
+    ],
+    "缩略图": "701_black_wool_coat_grey_skinny_jeans_fur_cuff_boots.jpg"
+  },
+  "cape, leggings, fur boots": {
+    "描述": "深灰斗篷披肩、浅灰长袖、黑色紧身裤、深灰厚底毛靴",
+    "提示词": "深灰斗篷披在肩上，灰色长袖穿在手臂上，黑色紧身裤垂落，深灰厚底毛靴，胸前挂着白色毛边与毛球，毛呢质感厚重，秋冬氛围。",
+    "分类": [
+      "套装（有鞋）",
+      "秋冬",
+      "休闲风格"
+    ],
+    "缩略图": "702_cape_leggings_fur_boots.jpg"
+  },
+  "wool cape coat, leggings, fur boots, handbag": {
+    "描述": "灰色羊毛披肩大衣、黑色紧身裤、灰黑毛绒靴、黑色手提包",
+    "提示词": "灰色羊毛大衣披在肩上、腰间系带，内搭白高领，配黑色紧身裤与灰黑毛绒靴，手提金扣黑包，沉稳优雅秋冬。",
+    "分类": [
+      "套装（有鞋）",
+      "秋冬",
+      "优雅风格"
+    ],
+    "缩略图": "703_wool_cape_coat_leggings_fur_boots_handbag.jpg"
+  },
+  "cream fluffy cardigan, white scarf, plaid mini skirt, sheer tights, white chunky platform boots, leather handbag": {
+    "描述": "米白毛绒针织开衫、白围巾、棕灰格纹迷你裙、灰丝袜、白针织厚底靴、棕皮手提包",
+    "提示词": "整套以米白毛绒针织开衫敞开穿、白色围巾围在脖颈，搭配棕灰格纹迷你裙、灰色丝袜与白色针织厚底靴，棕色皮质手提包提在左手；面料蓬松柔软，裙摆与袜口细腻，整体冬日清冷安静。",
+    "分类": [
+      "套装（有鞋）",
+      "秋冬",
+      "休闲风格"
+    ],
+    "缩略图": "704_cream_fluffy_cardigan_white_scarf_plaid_mini_skirt_sheer_tights_white_chunky_platform.jpg"
+  },
+  "puffer jacket, wide-leg trousers, scarf, handbag, loafers": {
+    "描述": "米白色宽松羽绒服、米白色直筒阔腿裤、粉色针织围巾、粉色小熊挂饰斜挎包、米色厚底平底鞋",
+    "提示词": "整套以米白色宽松羽绒服搭配米白色阔腿裤，脚踩米色厚底平底鞋，粉色针织围巾环绕颈部、流苏垂到胸前，粉色小熊挂饰斜挎包挎在肩上，整体柔和松弛。",
+    "分类": [
+      "套装（有鞋）",
+      "休闲风格",
+      "秋冬"
+    ],
+    "缩略图": "705_puffer_jacket_wide_leg_trousers_scarf_handbag_loafers.jpg"
+  },
+  "brown shearling jacket, cream turtleneck, wide leg jeans, beige chunky sneakers, brown shoulder bag": {
+    "描述": "棕色羊羔绒内衬宽松夹克、奶白高领针织、深灰阔腿牛仔裤、米色厚底板鞋、棕色斜挎包",
+    "提示词": "棕色羊羔绒内衬夹克敞开穿，内搭奶白高领针织，围巾环绕脖颈，深灰阔腿牛仔裤垂坠到脚踝，米色厚底板鞋搭白袜，棕色肩包斜挎在肩，整体松弛休闲，面料厚实柔软，层次分明。",
+    "分类": [
+      "套装（有鞋）",
+      "休闲风格",
+      "牛仔材质"
+    ],
+    "缩略图": "706_brown_shearling_jacket_cream_turtleneck_wide_leg_jeans_beige_chunky_sneakers_brown.jpg"
+  },
+  "knit cardigan, midi skirt, boots": {
+    "描述": "酒红色针织开衫、黑色高腰A字中长裙、黑色皮革粗跟踝靴",
+    "提示词": "酒红色针织开衫下摆塞进黑色高腰A字中长裙，前襟扣合、长袖贴合手臂，裙摆随步伐自然垂落，黑色皮革粗跟踝靴收束下半身，整体利落沉稳。",
+    "分类": [
+      "套装（有鞋）",
+      "优雅风格",
+      "秋冬"
+    ],
+    "缩略图": "707_knit_cardigan_midi_skirt_boots.jpg"
+  },
+  "gray ruffled knit cardigan, pinstripe midi skirt, black knee-high boots, black clutch": {
+    "描述": "灰色针织荷叶边开衫、深灰细条纹中长铅笔裙、黑色膝高带扣靴",
+    "提示词": "灰色针织荷叶边开衫敞开穿在深色低胸上衣外，细条纹中长铅笔裙笔直垂坠至小腿中部，黑色膝高带扣靴包住小腿，银链细项链贴颈，左手垂挎黑色小包，整体冷冽优雅。",
+    "分类": [
+      "套装（有鞋）",
+      "优雅风格",
+      "秋冬"
+    ],
+    "缩略图": "708_gray_ruffled_knit_cardigan_pinstripe_midi_skirt_black_knee_high_boots_black_clutch.jpg"
+  },
+  "white puffy jacket, knit beanie, plaid scarf, short skirt, leg warmers, platform shoes": {
+    "描述": "奶白毛绒外套、深棕短裙、米色条纹围巾、奶白针织毛线帽、奶白堆堆袜、棕色厚底鞋",
+    "提示词": "整套冬日休闲搭配：奶白毛绒外套扣着穿着，米色条纹围巾环绕颈间，流苏垂在胸前，深棕短裙配白色连裤袜，奶白堆堆袜堆叠在小腿，棕色厚底鞋踩在地面，肩上挎着圆润毛绒包。",
+    "分类": [
+      "套装（有鞋）",
+      "秋冬",
+      "休闲风格"
+    ],
+    "缩略图": "709_white_puffy_jacket_knit_beanie_plaid_scarf_short_skirt_leg_warmers_platform_shoes.jpg"
+  },
+  "studded long-sleeve top, leather mini shorts, slouch boots": {
+    "描述": "灰色钉珠长袖上衣、黑色皮革迷你短裤、深棕及膝靴",
+    "提示词": "灰色钉珠长袖上衣宽松垂坠、未塞进裤腰，搭配黑色皮革迷你短裤与深棕及膝靴，颈间吊坠项链；面料柔软，靴筒微微垂坠，整体休闲利落。",
+    "分类": [
+      "套装（有鞋）",
+      "街头风",
+      "皮革材质"
+    ],
+    "缩略图": "710_studded_long_sleeve_top_leather_mini_shorts_slouch_boots.jpg"
+  },
+  "striped long-sleeve top, shorts, knee-high boots": {
+    "描述": "米色黑条纹长袖针织衫、深棕色短裤、驼色膝高靴",
+    "提示词": "整体为随性休闲搭配：米色黑横条纹长袖针织衫垂坠自然，V领黑色饰边与细绳垂坠，未塞进裤腰；深棕色短裤平口收边，驼色膝高靴露出小腿，袖口自然垂坠，整体松弛随性。",
+    "分类": [
+      "套装（有鞋）",
+      "休闲风格",
+      "秋冬"
+    ],
+    "缩略图": "711_striped_long_sleeve_top_shorts_knee_high_boots.jpg"
+  },
+  "off-shoulder knit top, mini shorts, boots": {
+    "描述": "驼色针织露肩褶皱长袖上衣、深棕皮革流苏短裤、深棕皮革装饰中筒靴",
+    "提示词": "整套以驼色露肩褶皱长袖上衣搭配深棕流苏短裤与深棕装饰中筒靴，长袖贴身穿至手腕，露肩设计，短裤露出大腿，靴子穿至小腿中段；上衣为柔软针织质感，靴面为深色皮革并带装饰带，脖颈处佩戴珍珠项链，整体呈现优雅复古的性感气质。",
+    "分类": [
+      "套装（有鞋）",
+      "优雅风格",
+      "皮革材质"
+    ],
+    "缩略图": "712_off_shoulder_knit_top_mini_shorts_boots.jpg"
+  },
+  "white knit cardigan, leopard skirt, gold platform sandals": {
+    "描述": "米白针织开衫、花瓣领、豹纹不对称半身裙、金色厚底凉鞋",
+    "提示词": "米白针织长袖开衫前襟拉开、领口花瓣装饰，塞进豹纹不对称半身裙腰间，袖口贴手腕；豹纹裙摆左右不齐、膝下偏长，露出双腿，搭配金色厚底凉鞋。针织柔软垂坠，印花裙有轻微摆动感，整体简约时髦。",
+    "分类": [
+      "套装（有鞋）",
+      "优雅风格",
+      "复古风格"
+    ],
+    "缩略图": "713_white_knit_cardigan_leopard_skirt_gold_platform_sandals.jpg"
+  },
+  "black one shoulder cut out side mini dress": {
+    "描述": "黑色缎面单肩迷你连衣裙，腰侧镂空，侧边可系带",
+    "提示词": "黑色缎面单肩迷你连衣裙，右肩单侧细带、左肩裸露，左胸至左腰一道月牙形镂空露出腰侧肌肤，衣身自胸下起密集纵向抽褶收紧、紧贴臀线，裙长及大腿根部，右侧一条同布长系带自腰侧垂下可绕腰打结；缎面泛柔光、垂坠顺滑。穿时单肩带搭在右肩、系带在腰侧打松结留长尾垂落",
+    "分类": [
+      "连衣裙",
+      "优雅风格",
+      "丝绸材质"
+    ],
+    "缩略图": "598_black_one_shoulder_cut_out_side_mini_dress.jpg"
+  },
+  "brown halter plunge mini dress": {
+    "描述": "深棕缎面挂脖深V迷你裙，胸下镂空，侧边系带",
+    "提示词": "深棕色缎面挂脖迷你裙，细挂脖带绕颈系结、前襟开成极深的V直达胸下，胸下有一道横向镂空与两侧细带相连，衣身自腰起抽褶贴合臀线，裙长及大腿中部，侧边一条同布系带垂下；缎面光泽饱满。穿时挂脖带在颈后打结、镂空处露出胸下肌肤、侧系带绕腰一圈打结留尾",
+    "分类": [
+      "连衣裙",
+      "优雅风格",
+      "丝绸材质"
+    ],
+    "缩略图": "599_brown_halter_plunge_mini_dress.jpg"
+  },
+  "pink halter twist front mini dress": {
+    "描述": "浅粉缎面挂脖扭结迷你裙，收腰包臀，侧边系带",
+    "提示词": "浅粉色缎面挂脖迷你裙，细挂脖带绕颈，胸前布料自两侧向中间拧成一处扭结、下缘形成放射状褶皱，衣身紧贴腰臀，裙摆为斜向围裹式、侧边收拢并以同布细带系结、带尾长长垂落，裙长及大腿上部；缎面泛珠光。穿时扭结居中、侧边系带在胯侧打结、下摆一角自然垂坠",
+    "分类": [
+      "连衣裙",
+      "优雅风格",
+      "丝绸材质"
+    ],
+    "缩略图": "600_pink_halter_twist_front_mini_dress.jpg"
+  },
+  "sage strappy crisscross mini dress": {
+    "描述": "橄榄绿缎面细带交叉迷你裙，侧边系带，开衩",
+    "提示词": "橄榄绿色缎面细带迷你裙，胸口以两条细带交叉成X形连接上下衣片、腰侧为镂空结构，衣身抽褶贴合身形，裙摆斜向围裹、右侧开衩至胯下并以同布系带收拢、带尾垂落，裙长及大腿上部；缎面细腻泛光。穿时交叉带贴合胸前、系带在胯侧打结、开衩处露出侧腿",
+    "分类": [
+      "连衣裙",
+      "优雅风格",
+      "丝绸材质"
+    ],
+    "缩略图": "601_sage_strappy_crisscross_mini_dress.jpg"
+  },
+  "champagne one shoulder ruched mini dress": {
+    "描述": "香槟色缎面单肩褶皱迷你裙，侧边系带",
+    "提示词": "香槟色缎面单肩迷你裙，左肩一条宽肩带横过肩头、右肩裸露，衣身自胸下至胯纵向抽褶收紧、贴合臀线，裙摆为斜向围裹式、右侧以同布长带系结、带尾垂至小腿，裙长及大腿上部；缎面垂坠泛柔光。穿时肩带搭在左肩、系带绕胯侧一周打结留长尾",
+    "分类": [
+      "连衣裙",
+      "优雅风格",
+      "丝绸材质"
+    ],
+    "缩略图": "602_champagne_one_shoulder_ruched_mini_dress.jpg"
+  },
+  "purple sheer mesh halter mini dress": {
+    "描述": "紫色透视网纱挂脖迷你裙，长袖连指，内衬连体",
+    "提示词": "紫色透明网纱挂脖迷你裙，细挂脖带绕颈系结，长袖为薄纱、袖口延长包住手背成连指状，衣身双层：内层为同色贴身三角连体、外层罩半透网纱使轮廓隐约可见，裙长及大腿根部，网纱下摆贴腿；网纱轻盈带光泽。穿时外层网纱叠在内衬外、袖口套过手掌",
+    "分类": [
+      "连衣裙",
+      "优雅风格",
+      "雪纺材质"
+    ],
+    "缩略图": "603_purple_sheer_mesh_halter_mini_dress.jpg"
+  },
+  "gold chain link halter mini dress": {
+    "描述": "金色链条挂脖迷你裙，深V，侧高开衩",
+    "提示词": "金色金属链条挂脖迷你裙，整件由细密金属环与链条串接成网状衣身，挂脖带绕颈、前襟开成深V直达腹部，腰胯处链条加密贴合身形，裙长及大腿上部、右侧高开衩至胯，下摆与侧边垂落长短不一的链条流苏；金属泛亮光、随动作晃动。穿时链条贴合身体、开衩侧露出整条腿",
+    "分类": [
+      "连衣裙",
+      "海滩度假"
+    ],
+    "缩略图": "604_gold_chain_link_halter_mini_dress.jpg"
+  },
+  "pale yellow cowl neck mini dress": {
+    "描述": "鹅黄缎面荡领细吊带迷你裙，侧开衩系带",
+    "提示词": "鹅黄色缎面细吊带迷你裙，前襟为荡领结构、布料自然垂落成U形软褶，细吊带自肩头绕至后背系结，衣身顺着身形垂坠、腰侧略松，裙长及大腿中部，右侧开衩至胯下并以同布系带收拢、带尾垂落；缎面顺滑泛柔光。穿时荡领自然下坠、侧开衩处系带打结留尾",
+    "分类": [
+      "连衣裙",
+      "优雅风格",
+      "丝绸材质"
+    ],
+    "缩略图": "605_pale_yellow_cowl_neck_mini_dress.jpg"
+  },
+  "light blue bandeau cut out mini dress": {
+    "描述": "浅蓝缎面抹胸镂空迷你裙，胸前金属圆环，侧边系带",
+    "提示词": "浅蓝色缎面抹胸迷你裙，上身为一字抹胸、胸前正中以一枚金属圆环连接两侧布料，腰部整段镂空露出腰腹，下身裙片自胯部斜向围裹、侧边以同布细带系结、带尾垂落，裙长及大腿上部；缎面泛冷调柔光。穿时圆环居中、裙片交叠围裹、系带在胯侧打结",
+    "分类": [
+      "连衣裙",
+      "优雅风格",
+      "丝绸材质"
+    ],
+    "缩略图": "606_light_blue_bandeau_cut_out_mini_dress.jpg"
+  },
+  "white one shoulder asymmetric mini dress": {
+    "描述": "白色缎面单肩不对称迷你裙，高开衩，垂坠下摆",
+    "提示词": "白色缎面单肩迷你裙，右肩一条细带、左侧自腋下起以一片斜向布料覆住胸口，腰部收束贴合，裙摆左右不对称、右侧高开衩直达胯部并以同布细带系结，下摆一角垂坠成斜向尖角，裙长及大腿中部；缎面垂坠感强。穿时斜襟布料自右向左交叠、开衩侧露出整条腿",
+    "分类": [
+      "连衣裙",
+      "优雅风格",
+      "丝绸材质"
+    ],
+    "缩略图": "607_white_one_shoulder_asymmetric_mini_dress.jpg"
+  },
+  "pink micro ruched halter mini dress": {
+    "描述": "粉色褶皱挂脖包臀迷你裙，超短，侧边系带",
+    "提示词": "粉色细横褶挂脖迷你裙，挂脖带绕颈系结、前襟开成窄V，衣身自胸到胯满布细密横向抽褶、紧贴身形，裙长极短仅及大腿根部，两侧各一条同布长系带自胯侧垂下；面料为弹力缎面、泛柔光。穿时挂脖带在颈后打结、侧系带自然垂落",
+    "分类": [
+      "连衣裙",
+      "优雅风格"
+    ],
+    "缩略图": "608_pink_micro_ruched_halter_mini_dress.jpg"
+  },
+  "black open back halter mini dress": {
+    "描述": "黑色缎面挂脖迷你裙，露背系带",
+    "提示词": "黑色缎面挂脖迷你裙，正面为细挂脖带绕颈、前襟贴身平顺，背面整片敞开至腰、由两条细带在肩胛下方交叉系结，衣身贴合臀线、下摆平齐，裙长及大腿中部；缎面顺滑。穿时颈后与背部两处系带均打小结、后背大面积裸露",
+    "分类": [
+      "连衣裙",
+      "优雅风格",
+      "丝绸材质"
+    ],
+    "缩略图": "609_black_open_back_halter_mini_dress.jpg"
+  },
+  "beige bandeau ring detail mini dress": {
+    "描述": "米色缎面抹胸迷你裙，胸前圆环，腰侧镂空",
+    "提示词": "米色缎面抹胸迷你裙，一字抹胸、胸前正中以一枚金色圆环串接左右布片，圆环两侧布料向内收出窄缝，腰部镂空一圈露出腰腹，裙片自胯部斜向围裹、侧边同布细带系结垂落，裙长及大腿上部；缎面细腻泛柔光。穿时圆环居中、围裹裙片交叠、系带在胯侧打结",
+    "分类": [
+      "连衣裙",
+      "优雅风格",
+      "丝绸材质"
+    ],
+    "缩略图": "610_beige_bandeau_ring_detail_mini_dress.jpg"
+  },
+  "lavender criss cross front mesh mini dress": {
+    "描述": "浅紫网纱交叉挂脖迷你裙，交叉前襟，紫色垂坠短裙",
+    "提示词": "浅紫色网纱交叉挂脖迷你裙，上衣片为半透网纱、前襟两条宽纱带自颈侧交叉后绕至后背打结、露出胸部内衬，下身接一条深紫色缎面短裙，裙片自胯部斜向围裹、侧边系带垂落，裙长及大腿上部；网纱轻薄、缎面泛光。穿时纱带在胸前交叉成X、系带在胯侧打结",
+    "分类": [
+      "连衣裙",
+      "优雅风格"
+    ],
+    "缩略图": "611_lavender_criss_cross_front_mesh_mini_dress.jpg"
+  },
+  "black ruched leather mini dress": {
+    "描述": "黑色皮革褶皱抹胸迷你裙，紧身包臀",
+    "提示词": "黑色皮革抹胸迷你裙，一字平口、上缘贴胸，衣身自胸下起满布横向抽褶、层层堆叠收紧腰腹与臀线，下摆平齐略收、裙长及大腿中部；皮革柔软带哑光光泽，褶皱立体。穿时整件贴身上提、腰带位置自然停在腰线",
+    "分类": [
+      "连衣裙",
+      "街头风",
+      "皮革材质"
+    ],
+    "缩略图": "612_black_ruched_leather_mini_dress.jpg"
+  },
+  "black corset bodice tiered ruffled skirt": {
+    "描述": "黑色皮革束身胸衣配多层荷叶边短裙，正面皮扣",
+    "提示词": "黑色皮革束身胸衣与多层荷叶边短裙一体的连衣裙，胸衣部分为心形平口、胸前竖排三道皮带扣与金属针扣、两侧以交叉系带收紧腰身，腰部以下接三层塔状荷叶边短裙，每层边缘缀浅色蕾丝包边、层与层堆叠外张，裙长及大腿中部；皮革挺括、纱质荷叶边柔软。穿时皮带扣逐一扣合、腰侧系带拉紧打结",
+    "分类": [
+      "连衣裙",
+      "哥特风格",
+      "皮革材质"
+    ],
+    "缩略图": "613_black_corset_bodice_tiered_ruffled_skirt.jpg"
+  },
+  "black leather cropped side lace up vest": {
+    "描述": "黑色皮革短款马甲，侧边系带",
+    "提示词": "黑色皮革短款马甲，正面为一整片皮革、领口略低且平顺，两侧自腋下到腰各有一整排金属孔眼与细皮绳交叉系带、可调节收腰，衣长及胸下、下摆平直；皮革硬挺带哑光面。穿时两侧系带逐孔穿入后拉紧、在腰侧打结",
+    "分类": [
+      "上装",
+      "街头风",
+      "皮革材质"
+    ],
+    "缩略图": "614_black_leather_cropped_side_lace_up_vest.jpg"
+  },
+  "black leather cropped open front lace up top": {
+    "描述": "黑色皮革短款胸衣，前襟系带，露背",
+    "提示词": "黑色皮革短款胸衣，正面为心形平口、胸前自上而下以细绳穿过金属孔眼交叉系带、下摆略呈弧形，背面大幅度敞开、仅有细带相连，衣长及胸下；皮革厚实带光泽。穿时前襟系带逐孔收紧、背面留空",
+    "分类": [
+      "上装",
+      "朋克风",
+      "皮革材质"
+    ],
+    "缩略图": "615_black_leather_cropped_open_front_lace_up_top.jpg"
+  },
+  "black leather midi dress wide shoulder straps": {
+    "描述": "黑色皮革中长连衣裙，宽肩带，H型直身",
+    "提示词": "黑色皮革中长连衣裙，两条宽肩带自胸侧直落、前襟为平直一字口，衣身顺直不下收、腰侧略有余量，裙长及小腿中部、下摆平齐微收；皮革平滑略带光泽，正面有细竖缝线。穿时肩带落于肩头、裙身自然垂坠",
+    "分类": [
+      "连衣裙",
+      "街头风",
+      "皮革材质"
+    ],
+    "缩略图": "616_black_leather_midi_dress_wide_shoulder_straps.jpg"
+  },
+  "black leather halter top twist detail": {
+    "描述": "黑色皮革挂脖短上衣，前襟扭结镂空",
+    "提示词": "黑色皮革挂脖短上衣，两条宽挂脖带自颈侧交叉拧转后于胸前汇合、形成一处扭结并留出心形镂空，衣身自扭结下贴身收腰，衣长及腰线、下摆平直；皮革厚实带硬挺光泽。穿时挂脖带在颈后打结、扭结居中、镂空处露出胸口",
+    "分类": [
+      "上装",
+      "朋克风",
+      "皮革材质"
+    ],
+    "缩略图": "617_black_leather_halter_top_twist_detail.jpg"
+  },
+  "black satin strapless mini dress lace slit": {
+    "描述": "黑色缎面抹胸迷你裙，侧开衩拼接蕾丝",
+    "提示词": "黑色缎面抹胸迷你裙，一字平口、上缘贴胸收窄，衣身顺直贴合臀线，右侧自胯部起开衩至大腿上部、开衩内层拼接一段红色花纹蕾丝，裙长及大腿中部、下摆平齐；缎面哑光顺滑。穿时抹胸上提贴稳、开衩侧露出蕾丝内衬",
+    "分类": [
+      "连衣裙",
+      "优雅风格",
+      "丝绸材质"
+    ],
+    "缩略图": "618_black_satin_strapless_mini_dress_lace_slit.jpg"
+  },
+  "black patent leather sweetheart corset": {
+    "描述": "黑色漆皮心形领束身胸衣，鱼骨分割",
+    "提示词": "黑色漆皮束身胸衣，心形领口上缘外翻、双侧挑高，衣身以鱼骨分割线收出蜂腰、腰侧收窄，下摆呈尖角向下延伸盖过胯部，正面无拉链而以暗扣开合；漆皮表面高光反射、硬挺。穿时领口贴合胸口、下摆尖角收在胯前",
+    "分类": [
+      "内衣",
+      "哥特风格",
+      "皮革材质"
+    ],
+    "缩略图": "619_black_patent_leather_sweetheart_corset.jpg"
+  },
+  "black leather bustier mini dress": {
+    "描述": "黑色皮革心形领胸衣式迷你裙，贴合身形",
+    "提示词": "黑色皮革胸衣式迷你裙，心形领口双侧挑高、罩杯处有立体分割，衣身自胸下收腰、贴合臀线并在胯部略外扩，裙长及大腿中部、下摆平齐；皮革厚实带哑光光泽，正面有竖向缝线。穿时领口贴合胸口、裙身顺体垂下",
+    "分类": [
+      "连衣裙",
+      "街头风",
+      "皮革材质"
+    ],
+    "缩略图": "620_black_leather_bustier_mini_dress.jpg"
+  },
+  "black lace up scalloped bustier bra": {
+    "描述": "黑色皮革系带胸衣，扇贝边，细肩带",
+    "提示词": "黑色皮革胸衣式内衣，罩杯上缘为波浪扇贝形并压一圈明线、两侧罩杯以细竖缝分割，前中自胸下到下摆以细绳穿过金属孔眼交叉系带、系带尾端垂落，后背为细肩带与搭扣，衣长及肋下；皮革带哑光面。穿时前襟系带逐孔收紧、肩带调至贴合",
+    "分类": [
+      "内衣",
+      "朋克风",
+      "皮革材质"
+    ],
+    "缩略图": "621_black_lace_up_scalloped_bustier_bra.jpg"
+  },
+  "black leather corset mini dress waist cinch": {
+    "描述": "黑色皮革束身迷你裙，腰部横向收束带",
+    "提示词": "黑色皮革束身迷你裙，一字抹胸上缘平直，衣身以多道竖向分割线收出腰身，腰部有一圈横向皮革束带压出明显腰线，裙身自腰下顺直贴合臀线，裙长及大腿中部；皮革平滑带哑光光泽。穿时束带扣在腰线最细处、裙身贴体垂下",
+    "分类": [
+      "连衣裙",
+      "街头风",
+      "皮革材质"
+    ],
+    "缩略图": "622_black_leather_corset_mini_dress_waist_cinch.jpg"
+  },
+  "black leather draped corset skirt": {
+    "描述": "黑色皮革束身胸衣配垂坠短裙，腹部多层褶皱",
+    "提示词": "黑色皮革束身胸衣连垂坠短裙，胸衣部分一字平口、正面以竖缝与斜向分割收腰，腰线以下接一片自左向右斜向垂坠的裙布、腹部堆出多层横向软褶，裙长及大腿中部、下摆斜切；皮革柔软带光泽、褶皱堆叠立体。穿时胸衣上提贴稳、垂坠裙片在胯前自然叠褶",
+    "分类": [
+      "连衣裙",
+      "街头风",
+      "皮革材质"
+    ],
+    "缩略图": "623_black_leather_draped_corset_skirt.jpg"
+  },
+  "black leather ruched square neck mini dress": {
+    "描述": "黑色皮革方领褶皱贴身迷你裙，抹胸",
+    "提示词": "黑色皮革贴身迷你裙，方形平口抹胸、领线平直，衣身自胸下起满布横向抽褶、层层堆叠贴合腰腹与臀线，裙长及大腿中部、下摆平齐略收；皮革柔软带哑光光泽。穿时整件顺体上提、褶皱自然堆在腰腹",
+    "分类": [
+      "连衣裙",
+      "街头风",
+      "皮革材质"
+    ],
+    "缩略图": "624_black_leather_ruched_square_neck_mini_dress.jpg"
+  },
+  "black leather zip front mini dress buckle belt": {
+    "描述": "黑色皮革前拉链迷你裙，宽皮带方扣，侧边链条",
+    "提示词": "黑色皮革迷你裙，一字抹胸上缘平直，前中一条金属拉链自胸口直通下摆、拉链头留在胸口处，腰间系一条宽皮束带配方形金属扣，右侧自腰侧垂下一段细金属链条，裙长及大腿上部、下摆平齐；皮革平滑带光泽。穿时拉链下拉至胸口、束带在腰前扣紧",
+    "分类": [
+      "连衣裙",
+      "朋克风",
+      "皮革材质"
+    ],
+    "缩略图": "625_black_leather_zip_front_mini_dress_buckle_belt.jpg"
+  },
+  "black leather cropped hooded vest": {
+    "描述": "黑色皮革短款连帽马甲，宽翻领，前拉链",
+    "提示词": "黑色皮革短款马甲，领部为一片向上翻起的宽大立领、翻开后形似兜帽垂在肩后，前中一条粗齿金属拉链自下摆直通领口，无袖、袖口开得较深，衣长及腰、下摆平直；皮革厚实硬挺。穿时拉链半拉至胸口、宽领翻折护住颈侧",
+    "分类": [
+      "上装",
+      "朋克风",
+      "皮革材质"
+    ],
+    "缩略图": "626_black_leather_cropped_hooded_vest.jpg"
+  },
+  "black leather sleeveless bodysuit": {
+    "描述": "黑色皮革无袖连体衣，方领，高开叉",
+    "提示词": "黑色皮革无袖连体衣，方形领口、两条宽肩带自肩头直落，衣身贴合胸腰臀、下接高开叉三角裤式底裆，侧腰裸露较多，正面有斜向分割线收出腰身；皮革厚实带光泽。穿时肩带落于肩头、底裆由胯侧上提",
+    "分类": [
+      "内衣",
+      "街头风",
+      "皮革材质"
+    ],
+    "缩略图": "627_black_leather_sleeveless_bodysuit.jpg"
+  },
+  "black leather lace up mesh mini dress": {
+    "描述": "黑色漆皮系带迷你裙，两侧网纱拼接，前襟长系带",
+    "提示词": "黑色漆皮迷你裙，平口抹胸上缘略呈弧形，前中自胸口到裙摆以细皮绳穿过密集金属孔眼交叉系带、两条系带尾端长长垂落，两侧腰线各拼接一段黑色网纱使腰部半透，裙长及大腿上部、下摆平齐；漆皮高光、网纱轻薄。穿时前襟系带逐孔收紧、带尾垂在身前",
+    "分类": [
+      "连衣裙",
+      "哥特风格",
+      "皮革材质"
+    ],
+    "缩略图": "628_black_leather_lace_up_mesh_mini_dress.jpg"
+  },
+  "black fitted dress fur collar": {
+    "描述": "黑色紧身抹胸裙，宽大毛领，开衩下摆",
+    "提示词": "黑色贴身抹胸裙，一字平口、衣身紧贴胸腰臀，颈肩处围一圈宽大的黑色毛绒领、毛面蓬松外放盖住肩头，裙长及大腿中部、左侧下摆开衩至大腿中，裙身可见斜向分割缝线；裙料哑光弹力、毛领丰盈。穿时毛领围在颈后、裙身顺体垂下",
+    "分类": [
+      "连衣裙",
+      "优雅风格",
+      "秋冬"
+    ],
+    "缩略图": "629_black_fitted_dress_fur_collar.jpg"
+  },
+  "black sequined strapless mini dress": {
+    "描述": "黑色亮片抹胸迷你裙，羽毛下摆",
+    "提示词": "黑色亮片抹胸迷你裙，一字平口、衣身满铺密集亮片呈鱼鳞状排列，腰身顺直略收，裙长及大腿中部，下摆外围一圈黑色羽毛、羽片长短不一自然外翻；亮片反光、羽毛蓬松。穿时抹胸上提贴稳、羽毛下摆散开",
+    "分类": [
+      "连衣裙",
+      "优雅风格"
+    ],
+    "缩略图": "630_black_sequined_strapless_mini_dress_fur_hem.jpg"
+  },
+  "black velvet dress fur trim straps": {
+    "描述": "黑色丝绒挂脖迷你裙，胸前毛边装饰",
+    "提示词": "黑色丝绒挂脖迷你裙，两条细肩带呈挂脖式绕过颈后、胸前上缘缀一圈黑色毛绒滚边、毛面向外蓬起，衣身自胸下抽褶收腰、贴合臀线，裙长及大腿中部、下摆平齐；丝绒哑光带绒感。穿时肩带在颈后打结、毛边贴住胸前上缘",
+    "分类": [
+      "连衣裙",
+      "优雅风格",
+      "丝绒材质"
+    ],
+    "缩略图": "631_black_velvet_dress_fur_trim_straps.jpg"
+  },
+  "black off shoulder long sleeve dress chain detail": {
+    "描述": "黑色露肩长袖紧身裙，金属链条腰饰，不对称下摆",
+    "提示词": "黑色紧身长袖裙，领口为不对称露肩式、右侧自肩头斜切至左腋下露出单侧肩颈，长袖贴合手臂、袖口延伸包住手背，衣身自胸起贴合腰臀，腰间松松垂挂两条银色细链条成弧形挂在胯前，裙长及大腿上部、下摆左右不对称；弹力面料哑光。穿时斜领横过胸前、链条垂在胯侧",
+    "分类": [
+      "连衣裙",
+      "街头风"
+    ],
+    "缩略图": "632_black_off_shoulder_long_sleeve_dress_chain_detail.jpg"
+  },
+  "black turtle neck long sleeve dress mesh cutout": {
+    "描述": "黑色高领长袖紧身裙，胸前与腰侧网纱镂空",
+    "提示词": "黑色高领长袖紧身裙，立领包住颈部，长袖贴臂至腕，胸前一道横向网纱拼接使上胸半透、腰侧各有一段网纱镂空露出腰侧，衣身贴合腰臀，裙长及大腿中部、下摆平齐；主体弹力面料哑光、网纱轻薄。穿时立领贴颈、镂空处透出内层",
+    "分类": [
+      "连衣裙",
+      "街头风"
+    ],
+    "缩略图": "633_black_turtle_neck_long_sleeve_dress_mesh_cutout.jpg"
+  },
+  "black long sleeve dress mesh cutout cross straps": {
+    "描述": "黑色长袖紧身裙，胸前网纱镂空，腰部交叉带",
+    "提示词": "黑色长袖紧身裙，圆领、长袖贴臂至腕，胸前一片网纱拼接使上胸半透，腰部以两条宽带自两侧斜向交叉成X形压住网纱镂空、交叉处收出腰线，衣身贴合臀线，裙长及大腿中部、下摆平齐；主体弹力面料哑光。穿时交叉带在腰前汇合、镂空处透出腰侧",
+    "分类": [
+      "连衣裙",
+      "街头风"
+    ],
+    "缩略图": "634_black_long_sleeve_dress_mesh_cutout_cross_straps.jpg"
+  },
+  "black strapless asymmetric draped gown pearl trim": {
+    "描述": "黑色抹胸鱼尾礼服裙，珠饰镶边，不对称垂坠裙摆",
+    "提示词": "黑色抹胸礼服裙，心形平口上缘缀一圈细小珠饰与亮片镶边，衣身贴合胸腰后自腰下向外展开，裙摆左右不对称：左侧为层层叠起的短裙片、右侧一片长布自腰侧垂坠成斜向尖角直至膝下，裙长及膝；面料哑光垂顺、镶边反光。穿时抹胸上提、右侧垂片自然垂落",
+    "分类": [
+      "连衣裙",
+      "正式场合"
+    ],
+    "缩略图": "635_black_strapless_asymmetric_draped_gown_pearl_trim.jpg"
+  },
+  "black mermaid gown feather trim": {
+    "描述": "黑色抹胸鱼尾长裙，羽毛装饰胸口，修身拖地",
+    "提示词": "黑色抹胸鱼尾长裙，平口上缘在胸口两侧缀黑色羽毛、羽片向外蓬起成弧线，衣身自胸到膝紧贴身形、膝下略展成鱼尾，裙长及地、下摆自然堆叠；面料哑光弹力、羽毛柔软。穿时抹胸贴稳、鱼尾自膝下展开",
+    "分类": [
+      "连衣裙",
+      "正式场合"
+    ],
+    "缩略图": "636_black_mermaid_gown_feather_trim.jpg"
+  },
+  "black open back long dress mesh panel": {
+    "描述": "黑色露背长裙，网纱拼接，侧边垂坠",
+    "提示词": "黑色长裙，前身为心形领口、胸部两侧各接一段半透网纱使胸侧隐约透出内层，挂脖带自胸口向上绕颈、后背大幅度敞开呈V形，腰侧以薄纱拼接、一条长布自右腰侧垂坠成斜向飘带直至膝下，裙身贴合至胯后顺直而下，裙长及地；面料哑光、网纱轻薄。穿时挂脖带在颈后打结、后背全露、侧垂片自然垂落",
+    "分类": [
+      "连衣裙",
+      "正式场合"
+    ],
+    "缩略图": "637_black_open_back_long_dress_mesh_panel.jpg"
   }
 }
