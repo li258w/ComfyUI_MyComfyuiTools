@@ -92,13 +92,41 @@ check("不勾选时不交换",
 
 print("\n=== 7. 输出内容 ===")
 r = run("竖版 1440×2560")
-check("三路输出类型正确",
-      isinstance(r[0], int) and isinstance(r[1], int) and isinstance(r[2], str),
+check("四路输出类型正确",
+      isinstance(r[0], int) and isinstance(r[1], int)
+      and isinstance(r[2], str) and isinstance(r[3], str),
       f"实际: {[type(x).__name__ for x in r]}")
 check("size 字符串为 1440x2560", r[2] == "1440x2560", f"实际: {r[2]}")
+check("RETURN_TYPES / RETURN_NAMES 都是 4 路",
+      len(ResolutionPresetSelector.RETURN_TYPES) == 4
+      and len(ResolutionPresetSelector.RETURN_NAMES) == 4
+      and ResolutionPresetSelector.RETURN_TYPES[3] == "STRING",
+      f"实际: {ResolutionPresetSelector.RETURN_TYPES} / {ResolutionPresetSelector.RETURN_NAMES}")
 node = ResolutionPresetSelector()
 out = node.get_resolution("横版 3440×1440")
 check("ui.text 显示当前分辨率", out["ui"]["text"] == ["3440 × 1440"], f"实际: {out['ui']}")
+
+print("\n=== 7b. 画幅标签（第 4 路输出）===")
+label_cases = [
+    ("竖版 1440×2560", {}, "9:16竖版"),
+    ("竖版 1080×1920", {}, "9:16竖版"),
+    ("横版 1920×1080", {}, "16:9横版"),
+    ("横版 2560×1440", {}, "16:9横版"),
+    ("横版 3440×1440", {}, "21:9横版宽幅"),
+    # 二哥口述的 2540×1440（预设实际是 2560×1440），两个都要认
+    (CUSTOM_OPTION, {"custom_size": "2540x1440"}, "16:9横版"),
+    (CUSTOM_OPTION, {"custom_size": "1920x1080"}, "16:9横版"),
+    (CUSTOM_OPTION, {"custom_size": "3440x1440"}, "21:9横版宽幅"),
+    # 交换宽高后按**最终**尺寸判：3440×1440 交换成竖图，不能再叫横版宽幅
+    ("横版 3440×1440", {"swap_wh": True}, "9:16竖版"),
+    ("横版 2560×1440", {"swap_wh": True}, "9:16竖版"),
+    # 自定义横版兜底：4:3 归横版，2:1 归宽幅
+    (CUSTOM_OPTION, {"custom_size": "1024x768"}, "16:9横版"),
+    (CUSTOM_OPTION, {"custom_size": "2048x1024"}, "21:9横版宽幅"),
+]
+for preset, kw, label in label_cases:
+    got = run(preset, **kw)
+    check(f"{preset} {kw or ''} -> {label}", got[3] == label, f"实际: {got[2]} / {got[3]}")
 
 print("\n=== 8. 默认值 ===")
 check("custom_size 默认可解析",

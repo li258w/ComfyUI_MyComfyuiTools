@@ -316,7 +316,12 @@ ComfyUI_MyComfyuiTools/        # 插件根目录
   - 下拉选预设（竖版 1440×2560 / 1080×1920，横版 1920×1080 / 2560×1440 / 3440×1440）或「自定义 (Custom)」
   - 自定义走 `custom_size` 文本框，`parse_size()` 用正则 `^(\d+)\s*(?:[xX×*＊]|[,，、]|\s)\s*(\d+)$` 解析，
     **分隔符必须存在**——否则 `14402560` 会被误拆成两段；格式错直接抛 ValueError，不静默兜底
-  - 输出 `width`(INT) / `height`(INT) / `size`(STRING `"1440x2560"`)，并把 `1440 × 2560` 显示在节点上
+  - 输出四路 `width`(INT) / `height`(INT) / `size`(STRING `"1440x2560"`) /
+    `orientation`(STRING 画幅标签，v2.27 新增)，并把 `1440 × 2560` 显示在节点上
+  - `orientation_label()` 在 `swap_wh` / `align_to` **之后**按最终宽高判定：
+    `3440×1440`→`21:9横版宽幅`；`1920×1080` / `2560×1440` / 手填 `2540×1440`→`16:9横版`；
+    其余非横版→`9:16竖版`。自定义横版兜底：宽>高且比例<2:1 归横版，≥2:1 归宽幅。
+    二哥口述的 `2540×1440` 与实际预设 `2560×1440` 两个都认
   - `align_to` 默认 8：`align_value()` 四舍五入到倍数，极小值兜底成 align 本身；五个预设都整除 8 不受影响
   - `swap_wh` 交换宽高；前端 `js/resolution.js` 只在选「自定义」时显示 `custom_size`
 - **AQLoraStrengthTest** (`AQ LoRA 多列强度对比 + 人脸相似度`，v2.11 并入，`lora_strength_nodes.py`)

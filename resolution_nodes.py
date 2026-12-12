@@ -1,7 +1,8 @@
 # -*- coding: utf-8 -*-
 """分辨率选择节点（v2.9 新增）
 
-一个下拉选预设，输出宽度 / 高度两个整数，直接接 Empty Latent Image 之类的节点。
+一个下拉选预设，输出宽度 / 高度两个整数 + 尺寸字符串 + 画幅标签字符串，
+宽高直接接 Empty Latent Image 之类的节点，画幅标签可直接进提示词 / 下游选择器。
 
 * **5 个常用预设**：竖版 1440×2560 / 1080×1920，横版 1920×1080 / 2560×1440 / 3440×1440
 * **自定义**：文本框里随意填，``x`` / ``×`` / ``*`` / 逗号 / 空格 都认
@@ -38,9 +39,14 @@ _SIZE_PATTERN = re.compile(r"^(\d+)\s*(?:[xX×*＊]|[,，、]|\s)\s*(\d+)$")
 
 DEFAULT_CUSTOM = "1024x1536"
 
+# --- 画幅标签（v2.27 新增，第 4 路字符串输出）---
+LABEL_LANDSCAPE = "16:9横版"
+LABEL_PORTRAIT = "9:16竖版"
+LABEL_ULTRAWIDE = "21:9横版宽幅"
+
 
 class ResolutionPresetSelector:
-    """预设 / 自定义 的分辨率选择器，输出宽高两个整数"""
+    """预设 / 自定义 的分辨率选择器，输出宽高 + 画幅标签"""
 
     @classmethod
     def INPUT_TYPES(s):
@@ -62,8 +68,8 @@ class ResolutionPresetSelector:
             },
         }
 
-    RETURN_TYPES = ("INT", "INT", "STRING")
-    RETURN_NAMES = ("width", "height", "size")
+    RETURN_TYPES = ("INT", "INT", "STRING", "STRING")
+    RETURN_NAMES = ("width", "height", "size", "orientation")
     FUNCTION = "get_resolution"
     CATEGORY = "MyCustomNodes/Utils"
 
@@ -107,6 +113,34 @@ class ResolutionPresetSelector:
         # 极小的数（比如 3、对齐到 8）会被舍成 0，兜底成最小合法值
         return max(align, aligned)
 
+    # ---------- 画幅标签 ----------
+
+    @staticmethod
+    def orientation_label(width, height):
+        """按**最终**宽高给出画幅标签，供下游节点 / 提示词直接接字符串。
+
+        * 3440×1440（≈21:9）→ `21:9横版宽幅`
+        * 1920×1080、2560×1440（二哥写的 2540×1440 同样收）→ `16:9横版`
+        * 其余（竖版，以及自定义里非横版的尺寸）→ `9:16竖版`
+
+        判定放在 `swap_wh` / `align_to` **之后**：勾选交换宽高时标签会跟着翻，
+        例如 `横版 3440×1440` 交换后真的变成 1440×3440，就不能还叫横版宽幅。
+        自定义横版（3:2、4:3 等）按宽>高归入横版：比例≥2:1 算宽幅，否则算 16:9。
+        """
+        w, h = int(width), int(height)
+
+        # 先认点名的具体尺寸，命中即返回，不受对齐带来的 ±8 影响
+        if (w, h) == (3440, 1440):
+            return LABEL_ULTRAWIDE
+        if (w, h) in {(1920, 1080), (2560, 1440), (2540, 1440)}:
+            return LABEL_LANDSCAPE
+
+        if h <= 0 or w <= h:
+            return LABEL_PORTRAIT
+        if w / h >= 2.0:  # 21:9≈2.33、3440/1440≈2.39
+            return LABEL_ULTRAWIDE
+        return LABEL_LANDSCAPE
+
     # ---------- 主逻辑 ----------
 
     def get_resolution(self, preset, custom_size=DEFAULT_CUSTOM,
@@ -125,9 +159,11 @@ class ResolutionPresetSelector:
         width = self.align_value(width, align_to)
         height = self.align_value(height, align_to)
 
+        label = self.orientation_label(width, height)
+
         return {
             "ui": {"text": [f"{width} × {height}"]},
-            "result": (width, height, f"{width}x{height}"),
+            "result": (width, height, f"{width}x{height}", label),
         }
 
 

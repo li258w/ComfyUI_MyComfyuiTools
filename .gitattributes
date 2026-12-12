@@ -1,0 +1,8 @@
+# 本库以 LF 为唯一约定（json 有大量中文长文本，CRLF 会造成整文件 diff 与解析差异）
+# 本机 core.autocrlf=true，若不定死这里，checkout 时 json 会被自动转成 CRLF。
+*.json   text eol=lf
+*.md     text eol=lf
+*.py     text eol=lf
+*.js     text eol=lf
+*.txt    text eol=lf
+*.yml    text eol=lf

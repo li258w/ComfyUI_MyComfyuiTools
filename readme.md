@@ -42,19 +42,20 @@
 
 | 节点 | 数据文件 | 条目数 | 分类数 |
 | --- | --- | ---: | ---: |
-| **Clothing Selector** | `json/clothing.json` | 655 | 30 |
+| **Clothing Selector** | `json/clothing.json` | 735 | 30 |
 | **Pose Selector** | `json/pose.json` | 319 | 9 |
 | **Background Selector** | `json/background.json` | 425 | 9 |
 | **Composition Selector** | `json/composition.json` | 94 | 10 |
-| **Shoes Selector** | `json/shoes.json` | 94 | 14 |
+| **Shoes Selector** | `json/shoes.json` | 99 | 14 |
 | **Hairstyles Selector** | `json/hairstyles.json` | 61 | 7 |
 | **Body Types Selector** | `json/body_types.json` | 43 | 7 |
 | **Style Selector** | `json/styles.json` | 440 | 29 |
 
 > 📌 **穿搭示例图（2026-12-05 起，已全量）**：节点下部显示所选条目的配图；节点上还有「选图」按钮，
-> 点开是图库面板——左侧带图条目列表、右侧大图，点一下即可选中。**655 条全部配图**（存于 `thumbs/outfits/`，
-> 共约 15 MB）。出图规则按类目区分：`全身组合` / `套装（有鞋）` 用模特全身照，其余（上装 / 下装 /
+> 点开是图库面板——左侧带图条目列表、右侧大图，点一下即可选中。**735 条全部配图**（存于 `thumbs/outfits/`，
+> 共约 15 MB；磁盘实有 750 张，其中 42 张为历史编号未引用）。出图规则按类目区分：`全身组合` / `套装（有鞋）` 用模特全身照，其余（上装 / 下装 /
 > 连衣裙 / 内衣 / 泳装 / 儿童款）一律是**不含人物的纯衣物商品图**（隐形人台、平铺或衣架悬挂）。
+> 鞋库另有 26/99 条带缩略图（图在 `thumbs/shoes/`），其余鞋款暂无配图。
 > 要给新条目配图：在 JSON 里加 `缩略图` 字段（纯文件名），把图片放进 `thumbs/outfits/`；
 > 后端按 json 名白名单取图，禁止路径穿越。
 > 注：ComfyUI 用的是原生下拉，选项无法浮图，故用图库面板替代。
@@ -155,7 +156,8 @@
 ### 分辨率选择节点（1 个）— v2.9 新增
 
 分类：`MyCustomNodes/Utils`。节点名 **`Resolution Preset (分辨率预设)`**（`MyResolutionPresetSelector`）。
-下拉选一个预设，输出**宽度 / 高度两个整数**，直接接 Empty Latent Image 之类的节点。
+下拉选一个预设，输出**宽度 / 高度两个整数 + 尺寸字符串 + 画幅标签字符串**，
+宽高直接接 Empty Latent Image 之类的节点，画幅标签可直接进提示词 / 下游选择器。
 
 > ⚠️ **不要和 ComfyUI 自带的 `Resolution Selector` 搞混**。0.43.0 核心自带一个同名节点
 > （`comfy_extras/nodes_resolution.py`），它是按「宽高比 + 目标百万像素」**估算**尺寸；
@@ -176,10 +178,21 @@
 * **8 倍数对齐**：`align_to` 默认 8（潜在空间的硬要求），如 1023 → 1024；
   五个预设本来就都整除 8，所以对齐只对自定义生效。填 1 可关闭对齐
 * **交换宽高**：`swap_wh` 勾上就把竖横对调（1440×2560 → 2560×1440）
-* 输出三路：`width`(INT) / `height`(INT) / `size`(STRING，如 `1440x2560`，方便写进文件名或提示词)
+* 输出四路：`width`(INT) / `height`(INT) / `size`(STRING，如 `1440x2560`) / `orientation`(STRING 画幅标签)
+* **画幅标签 `orientation`**（v2.27 新增）：按**交换 / 对齐后的最终宽高**判定
+
+  | 最终尺寸 | `orientation` 输出 |
+  | --- | --- |
+  | `3440×1440`（≈21:9） | `21:9横版宽幅` |
+  | `1920×1080` / `2560×1440` / 手填 `2540×1440` | `16:9横版` |
+  | 两个竖版预设，以及其余非横版尺寸 | `9:16竖版` |
+  | 自定义横版兜底：宽>高且比例 <2:1（3:2、4:3 等） | `16:9横版` |
+  | 自定义横版兜底：比例 ≥2:1 | `21:9横版宽幅` |
+
+  ⚠️ 交换宽高后标签会跟着翻：`横版 3440×1440` 勾上 `swap_wh` 就变成 `1440×3440`，输出 `9:16竖版`。
 * 选中预设时前端自动把自定义文本框藏起来
 
-自测：`python selftest_resolution.py`（39 项检查）。
+自测：`python selftest_resolution.py`（52 项检查）。
 
 ### 随机整数节点（1 个）— v2.7 新增
 
