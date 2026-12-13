@@ -7862,5 +7862,106 @@
       "街头风"
     ],
     "缩略图": "733_black_v_neck_studded_long_sleeve_knit_mini_dress.jpg"
+  },
+  "cream pinstripe blazer, cream pinstripe trousers, nude strappy high heel sandals": {
+    "描述": "米白细条纹西装外套，米白细条纹西装长裤，裸色细带露趾高跟凉鞋",
+    "提示词": "米白细条纹西装外套敞开穿、无内搭呈深V、宽肩廓形尖翻领、衣长及胯；同色细条纹西装长裤高腰直筒微阔、裤长及踝盖住脚面；配裸色细带露趾细高跟凉鞋、踝部细带、脚背横带、细跟高挑，整套线条利落。",
+    "分类": [
+      "套装（有鞋）",
+      "优雅风格"
+    ],
+    "缩略图": "734_cream_pinstripe_blazer_cream_pinstripe_trousers_nude_strappy_high_heel_sandals.jpg"
+  },
+  "cream pinstripe blazer": {
+    "描述": "米白细条纹宽肩西装外套，尖翻领，单排扣",
+    "提示词": "米白细条纹宽肩西装外套，尖翻领、单排扣、衣长及胯，肩线宽于肩宽、落肩挺括，深V领口敞开无内搭、门襟自然垂开，袖长及腕，纵向密细条纹、面料哑光微挺。",
+    "分类": [
+      "上装",
+      "优雅风格"
+    ],
+    "缩略图": "735_cream_pinstripe_blazer.jpg"
+  },
+  "cream pinstripe tailored trousers": {
+    "描述": "米白细条纹西装长裤，高腰，直筒微阔腿",
+    "提示词": "米白细条纹西装长裤，高腰、直筒微阔腿，纵向密细条纹、裤线利落，裤长及踝盖住脚面，面料哑光微挺、垂坠顺滑。",
+    "分类": [
+      "下装",
+      "正式场合"
+    ],
+    "缩略图": "736_cream_pinstripe_tailored_trousers.jpg"
+  },
+  "navy police uniform set, peaked cap, necktie, pencil miniskirt, sheer tights, black pumps": {
+    "描述": "藏蓝警服套装，警帽，黑领带，修身衬衫，肩章胸章，藏蓝包臀短裙，薄透连裤袜，黑色尖头中跟鞋",
+    "提示词": "藏蓝警服套装：修身警服衬衫收腰束腰、前襟一排金色圆扣，黑色细领带垂在胸前，右胸金色警徽、左臂盾形臂章，同色高腰包臀短裙长至大腿上端、黑色皮带银扣束腰，薄透黑色连裤袜贴身、黑色尖头中跟浅口泵鞋收脚。",
+    "分类": [
+      "套装（有鞋）",
+      "职业装",
+      "正式场合"
+    ],
+    "缩略图": "737_navy_police_uniform_set_peaked_cap_necktie_pencil_miniskirt_sheer_tights_black_pumps.jpg"
+  },
+  "navy police peaked cap, gold badge": {
+    "描述": "藏蓝警制大檐帽，平顶帽墙，正面金色盾形警徽，黑色皮帽带",
+    "提示词": "藏蓝警制大檐帽，帽冠前高后低、平顶制式帽墙，帽檐短而上翻、边缘黑色皮革包边，正面一枚金色盾形警徽，帽侧一条黑色皮质帽带横过、带扣为金色圆钉，帽体挺括哑光不反光。",
+    "分类": [
+      "上装",
+      "职业装"
+    ],
+    "缩略图": "738_navy_police_peaked_cap_gold_badge.jpg"
+  },
+  "slim black necktie, matte finish": {
+    "描述": "黑色窄版西装领带，哑光缎面，结口小巧，长度及腰",
+    "提示词": "黑色窄版西装领带，结口小巧服帖、领口下方留一指空隙，哑光细缎面不反光，自翻领处自然垂下、下尖恰好抵在腰线、长度及腰，贴合衬衫前襟、与警服衬衫成套。",
+    "分类": [
+      "上装",
+      "职业装"
+    ],
+    "缩略图": "739_slim_black_necktie_matte_finish.jpg"
+  },
+  "navy police uniform blouse, gold badges, shoulder patch": {
+    "描述": "藏蓝警服修身衬衫，尖翻领，单排金扣，盾形臂章，胸徽",
+    "提示词": "藏蓝警服修身衬衫，收腰剪裁、前襟一排金色圆扣自领口直下，尖翻领内衬同色衬衫领、领口别金色警徽一枚，肩线缀金色小纽扣一排、左臂盾形臂章，袖口贴合手腕、无翻折，面料哑光挺括。",
+    "分类": [
+      "上装",
+      "职业装"
+    ],
+    "缩略图": "740_navy_police_uniform_blouse_gold_badges_shoulder_patch.jpg"
+  },
+  "navy pencil miniskirt, high waist": {
+    "描述": "藏蓝高腰包臀短裙，A字微开，长至大腿上端，与衬衫成套",
+    "提示词": "藏蓝高腰包臀短裙，腰线平直贴合髋线、上配黑色皮带银扣，A字微开、前片平整无褶、长度及大腿上端，下摆平齐收口、无开衩，面料哑光挺括、与警服衬衫同色成套。",
+    "分类": [
+      "下装",
+      "职业装"
+    ],
+    "缩略图": "741_navy_pencil_miniskirt_high_waist.jpg"
+  },
+  "halter mesh asymmetrical top, creamy floral print, cowl neck": {
+    "描述": "挂脖式不对称网纱上衣，奶油色花卉印花，垂坠感领口设计",
+    "提示词": "挂脖不对称设计，奶油色底色配淡雅花卉图案，薄纱网纱材质，垂坠感领口（cowl neck），修身裁剪，优雅高贵，适合正式场合或晚宴",
+    "分类": [
+      "上装",
+      "优雅风格"
+    ],
+    "缩略图": "839_halter_mesh_asymmetrical_top_creamy_floral_print_cowl_neck.jpg"
+  },
+  "satin wide leg pants, ivory, flowing silhouette": {
+    "描述": "象牙白缎面阔腿裤，垂坠感强",
+    "提示词": "象牙白色缎面材质，宽腿阔腿剪裁，丝滑光泽感，垂坠感极佳，随步伐摇曳，展现优雅老钱风，适合正式场合",
+    "分类": [
+      "下装",
+      "优雅风格"
+    ],
+    "缩略图": "840_satin_wide_leg_pants_ivory_flowing_silhouette.jpg"
+  },
+  "halter mesh asymmetrical top, creamy floral print, cowl neck, satin wide leg pants, ivory, flower drop earrings, pendant necklace, pearl bracelet, cream quilted chain shoulder bag, strappy high-heel sandals": {
+    "描述": "奶油色花卉挂脖上衣配象牙白缎面阔腿裤，配珍珠饰品与奶油色手提包，高跟凉鞋",
+    "提示词": "挂脖不对称花卉网纱上衣，搭配象牙白丝滑缎面阔腿裤，点缀珍珠耳坠、吊坠项链与手链，配以奶油色菱格纹链条手提包与金感细带高跟凉鞋，整体呈现极致优雅的Old Money风格，光泽与质感并存",
+    "分类": [
+      "套装（有鞋）",
+      "优雅风格",
+      "正式场合"
+    ],
+    "缩略图": "838_halter_mesh_asymmetrical_top_creamy_floral_print_cowl_neck_satin_wide_leg_pants_ivory.jpg"
   }
 }
